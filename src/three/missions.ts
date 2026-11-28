@@ -1783,6 +1783,19 @@ export function isHandOver(id: string): boolean {
   return !!MISSIONS.find((m) => m.id === id)?.steps.some((st) => st.kind === 'swap');
 }
 
+/**
+ * An intro mission: the first one in a new place, or one where a new robot
+ * takes over partway (he can't have upgraded that robot yet). Until he has
+ * beaten it once, he can't lose it: a hit that would end the run leaves a
+ * sliver of armor instead. He still has to play it through.
+ */
+export function isIntroMission(id: string): boolean {
+  const i = MISSIONS.findIndex((m) => m.id === id);
+  if (i < 0) return false;
+  const place = (m: Mission) => m.area ?? m.env ?? 'city';
+  return isHandOver(id) || MISSIONS.findIndex((m) => place(m) === place(MISSIONS[i])) === i;
+}
+
 /** Who starts a mission: the old robot on a hand-over, otherwise whoever flies it. */
 export function startBot(id: string): BotId {
   const m = MISSIONS.find((x) => x.id === id);

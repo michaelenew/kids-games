@@ -8,7 +8,7 @@ import {
 } from '../state';
 import { Invasion, type Shooter, type Target } from '../three/invasion';
 import { GUEST_PLACE, GUEST_PLACES, backToRanch } from '../guest';
-import { type Mission, SPECIAL_THANKS, alertMission, isHandOver, isSpecial, missionBot, missionById, startBot } from '../three/missions';
+import { type Mission, SPECIAL_THANKS, alertMission, isHandOver, isIntroMission, isSpecial, missionBot, missionById, startBot } from '../three/missions';
 import { nextPiece } from '../skills/area';
 import { nextShipPart } from '../skills/compare';
 import { BAYS, bayFor, readyBay } from '../skills/bays';
@@ -105,7 +105,9 @@ export class InvasionScene extends Phaser.Scene {
     this.tune = start.tune;
     // The very first mission is the story opener: he can't lose it.
     const opener = this.mission.id === 'inv-drop' && !s.levelsDone.includes('inv-drop');
-    this.mercies = opener || this.guest ? 99 : this.tune.mercies;
+    // Neither can an intro mission be lost the first time through (a new place, or a new robot he couldn't upgrade yet).
+    const intro = !this.alert && isIntroMission(this.mission.id) && !s.levelsDone.includes(this.mission.id);
+    this.mercies = opener || intro || this.guest ? 99 : this.tune.mercies;
     // Playing a mission counts as action, so the math between missions starts over.
     actionDone(s);
     const hasSwap = isHandOver(this.mission.id);

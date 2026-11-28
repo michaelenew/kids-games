@@ -3,7 +3,7 @@ import { storyJob } from '../src/skills/jobs';
 import { SPECIAL_IDS, specialDue } from '../src/skills/special';
 import { BOTS, botUnlocked, botsUnlocked, freshSave } from '../src/state';
 import { regionName } from '../src/armor';
-import { MISSIONS, SPECIALS, alertBots, isSpecial, missionById } from '../src/three/missions';
+import { MISSIONS, SPECIALS, alertBots, isHandOver, isIntroMission, isSpecial, missionById } from '../src/three/missions';
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = 1_800_000_000_000;
@@ -76,3 +76,21 @@ describe('special missions (calls from Mars)', () => {
     }
   });
 });
+
+describe('intro missions (he cannot lose them the first time)', () => {
+  it('every mission where a new robot takes over is one, and so is the first in each new place', () => {
+    for (const m of MISSIONS) if (isHandOver(m.id)) expect(isIntroMission(m.id)).toBe(true);
+    for (const id of ['inv-drop', 'egy-drop', 'cyn-drop', 'moon-land', 'space-launch', 'mars-land', 'belt-chase', 'europa-dive', 'titan-land', 'pluto-land', 'kuiper-chase']) {
+      expect(MISSIONS.some((m) => m.id === id)).toBe(true);
+      expect(isIntroMission(id)).toBe(true);
+    }
+  });
+
+  it('the missions after the first in a place are not, and neither are the calls from Mars', () => {
+    for (const id of ['inv-chase', 'mars-dunes', 'titan-lakes', 'kuiper-home', 'nasa-escort']) expect(isIntroMission(id)).toBe(false);
+    const intros = MISSIONS.filter((m) => isIntroMission(m.id)).length;
+    expect(intros).toBeGreaterThanOrEqual(15);
+    expect(intros).toBeLessThanOrEqual(25);
+  });
+});
+

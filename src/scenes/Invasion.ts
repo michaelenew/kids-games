@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { type Tuning, botForMission, cheapestUpgrade, missionStart, tuning, onMissionCleared, onMissionFailed, upgradeRequired } from '../assist';
+import { MAX_TIER, type Tuning, botForMission, cheapestUpgrade, missionStart, tuning, onMissionCleared, onMissionFailed, upgradeRequired } from '../assist';
 import { MissionArmor, REGIONS, type Region, forgeScene, lookFromSave, repairsNeeded, totalMax } from '../armor';
 import { music, sfx } from '../audio';
 import {
@@ -42,6 +42,8 @@ export class InvasionScene extends Phaser.Scene {
   private maxHp = 1;
   private tune!: Tuning;
   private mercies = 0;
+  /** The fingers (or mouse button) held down on the play area right now. */
+  private firing: Phaser.Input.Pointer[] = [];
   private score = 0;
   private scrap = 0;
   private over = false;
@@ -108,6 +110,8 @@ export class InvasionScene extends Phaser.Scene {
     // Neither can an intro mission be lost the first time through (a new place, or a new robot he couldn't upgrade yet).
     const intro = !this.alert && isIntroMission(this.mission.id) && !s.levelsDone.includes(this.mission.id);
     this.mercies = opener || intro || this.guest ? 99 : this.tune.mercies;
+    // And it plays on the gentlest settings: softer hits, weaker aliens, slower shots.
+    if (intro) this.tune = tuning(MAX_TIER);
     // Playing a mission counts as action, so the math between missions starts over.
     actionDone(s);
     const hasSwap = isHandOver(this.mission.id);
@@ -207,18 +211,22 @@ export class InvasionScene extends Phaser.Scene {
       this.game3d.pointer.x = p.x;
       this.game3d.pointer.y = p.y;
     };
+    // Which fingers are firing is worked out every frame (see `updateFiring`),
+    // not from "up" events: on a touch screen a second finger tapping and
+    // lifting, or a touch the browser cancels, used to stop the shots while the
+    // first finger was still held down, and nothing fired until he let go and
+    // pressed again.
+    this.firing = [];
     this.input.on('pointerdown', (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
       if (this.over || this.paused || over.length) return;
       move(p);
-      this.game3d.pointer.down = true;
+      this.firing = [...this.firing.filter((q) => q !== p), p];
       this.everFired = true;
     });
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
-      move(p);
-      if (!p.isDown) this.game3d.pointer.down = false;
+      // Aim with a finger that is firing (or the mouse, when nothing is held).
+      if (this.firing.includes(p) || !this.firing.length) move(p);
     });
-    this.input.on('pointerup', () => (this.game3d.pointer.down = false));
-    this.input.on('gameout', () => (this.game3d.pointer.down = false));
     this.input.keyboard?.on('keydown-ESC', () => this.pause());
 
     this.events.once('shutdown', () => {
@@ -235,6 +243,19 @@ export class InvasionScene extends Phaser.Scene {
     this.armor.frame += this.shieldBonus;
     this.maxHp = totalMax(d.armor ?? {}) + this.shieldBonus;
     this.shownHp = this.armor.hp;
+  }
+
+  /** He fires for as long as any finger that started on the play area is still down. */
+  private updateFiring() {
+    this.firing = this.firing.filter((p) => p.isDown);
+    const on = !this.over && !this.paused && this.firing.length > 0;
+    if (on) {
+      // Aim where the newest held finger is.
+      const p = this.firing[this.firing.length - 1];
+      this.game3d.pointer.x = p.x;
+      this.game3d.pointer.y = p.y;
+    }
+    this.game3d.pointer.down = on;
   }
 
   // ---- Events from the game -------------------------------------------------
@@ -347,6 +368,7 @@ export class InvasionScene extends Phaser.Scene {
       this.regionFlash[k] = Math.max(0, (this.regionFlash[k] ?? 0) - dt * 1.5);
     }
     this.shownHp += (this.armor.hp - this.shownHp) * Math.min(1, dt * 6);
+    this.updateFiring();
     this.drawReticles(this.over ? [] : this.game3d.targets());
     this.drawHud();
     const showHint = !this.everFired && this.game3d.hasTargets && !this.over;

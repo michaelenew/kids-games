@@ -208,7 +208,8 @@ function footMission(o: FootMissionSpec): Mission {
   );
   if (o.swapFrom) {
     steps.push(
-      { kind: 'move', to: 4, speed: 5, vehicle: 'foot' },
+      // A quick march with a few aliens to shoot (it used to be a minute's walk with nothing to do).
+      { kind: 'move', to: 4, speed: 14, vehicle: 'foot', spawns: waveOf(3, t, 'ground').map((sp) => ({ ...sp, at: sp.at + 1 })) },
       {
         kind: 'say', lines: [
           { who: 'volt', text: 'The haze is too thick to see through! We need eyes in the sky.' },

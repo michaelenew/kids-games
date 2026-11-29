@@ -134,6 +134,16 @@ export const sfx = {
     tone(300, 0, 0.25, 'sine', 0.2, 900);
     tone(900, 0.12, 0.2, 'triangle', 0.12, 1500);
   },
+  /** A friendly dragon chirp: two growly little warbles going up. */
+  chirp(): void {
+    tone(260, 0, 0.16, 'sawtooth', 0.07, 520);
+    tone(420, 0.15, 0.26, 'sawtooth', 0.07, 330);
+    tone(840, 0.15, 0.2, 'sine', 0.05, 660);
+  },
+  /** A happy dragon purr. */
+  purr(): void {
+    for (let i = 0; i < 12; i++) tone(95 + (i % 2) * 8, i * 0.06, 0.055, 'triangle', 0.22);
+  },
   boing(): void {
     tone(220, 0, 0.3, 'triangle', 0.18, 520);
   },

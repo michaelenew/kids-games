@@ -1,6 +1,7 @@
 import { type Ctx, finishedActivity, stats } from './ctx';
 import { aliens } from './scenes/aliens';
 import { dance } from './scenes/dance';
+import { dragons } from './scenes/dragons';
 import { feed } from './scenes/feed';
 import { magic } from './scenes/magic';
 import { openGrownups } from './scenes/grownups';
@@ -76,6 +77,7 @@ play.addEventListener('click', async () => {
 
 async function loop(): Promise<void> {
   let arrival: OwnedUnicorn | undefined;
+  let dragonHome: string | undefined;
   // Just back from an away mission in Mecha Forge (?from=volcano or ?from=deep).
   const back = new URLSearchParams(location.search);
   const from = back.get('from');
@@ -86,12 +88,14 @@ async function loop(): Promise<void> {
     stats(ctx);
   }
   for (;;) {
-    const next = await ranch(ctx, { arrival });
+    const next = await ranch(ctx, { arrival, dragonHome });
     arrival = undefined;
+    dragonHome = undefined;
     if (next === 'trail') arrival = await trail(ctx);
     else if (next === 'race') await race(ctx);
     else if (next === 'aliens') await aliens(ctx);
     else if (next === 'robots') await robots(ctx);
+    else if (next === 'dragons') dragonHome = await dragons(ctx);
     else if (next === 'volcano' || next === 'deep') await goAway(ctx, next);
     else if (next === 'stars') await stars(ctx);
     else if (next === 'dance') await dance(ctx);

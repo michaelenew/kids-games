@@ -13,6 +13,17 @@ const params = new URLSearchParams(typeof window === 'undefined' ? '' : window.l
 export const GUEST = params.get('guest') === 'unicorn';
 export const GUEST_KEY = 'mecha-forge-guest-unicorn';
 
+/**
+ * For building and testing (only on the dev server, never on the real site):
+ * mecha-forge/?dev=<mission id>&bot=<robot>&parts=<0..5> jumps straight into a
+ * mission, and ?dev=scene:<Scene>&data=<json> into a screen, on a throwaway
+ * save with everything unlocked (see scenes/Boot.ts). `&upto=<mission id>`
+ * counts missions as beaten only up to (not including) that one.
+ */
+export const DEV = !!import.meta.env?.DEV && params.has('dev');
+export const DEV_KEY = 'mecha-forge-dev';
+export const DEV_PARAMS = params;
+
 /** The places she can visit, the missions there (in order) and who she flies. */
 export const GUEST_PLACES = {
   volcano: { missions: ['vol-ash', 'vol-lava', 'vol-forge', 'vol-core'], bot: 'jet' as BotId, saved: 'VOLCANO SAVED!' },

@@ -16,6 +16,7 @@ import { HullForge } from './scenes/HullForge';
 import { CellForge } from './scenes/CellForge';
 import { BaseBuilder } from './scenes/BaseBuilder';
 import { StarshipDock } from './scenes/StarshipDock';
+import { CodeRoom } from './scenes/CodeRoom';
 import { VehicleBay } from './scenes/VehicleBay';
 import { TorpedoBay } from './scenes/TorpedoBay';
 import { ControlScene } from './scenes/Control';
@@ -47,7 +48,7 @@ const game = new Phaser.Game({
     default: 'arcade',
     arcade: { gravity: { x: 0, y: 1500 }, debug: false },
   },
-  scene: [BootScene, TitleScene, GarageScene, LevelScene, EngineeringScene, ArmorBench, BlasterBench, BootsBench, InstallScene, InvasionScene, ArmorForge, ControlScene, RecapScene, TraderScene, PreLaunchScene, WallForge, PickScene, HullForge, CellForge, BaseBuilder, StarshipDock, VehicleBay, TorpedoBay],
+  scene: [BootScene, TitleScene, GarageScene, LevelScene, EngineeringScene, ArmorBench, BlasterBench, BootsBench, InstallScene, InvasionScene, ArmorForge, ControlScene, RecapScene, TraderScene, PreLaunchScene, WallForge, PickScene, HullForge, CellForge, BaseBuilder, StarshipDock, VehicleBay, TorpedoBay, CodeRoom],
 });
 
 // Draw the 3D layer once per game step, after the game logic has run.

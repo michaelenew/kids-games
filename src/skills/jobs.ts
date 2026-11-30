@@ -342,12 +342,94 @@ export function calendarJob(rng: Rng, level: number): CalendarJob {
   }
 }
 
+// ---- Shopping lists: money with a fixed purse -----------------------------------------------
+
+export interface ShopItem { name: string; icon: string; price: number }
+/**
+ * `total`: what two parts cost together. `left`: what's left of the purse after
+ * one part. `bothleft`: what's left after both (two steps). `pick`: which two
+ * parts use up the purse exactly (tap them).
+ */
+export type ShopAsk = 'total' | 'left' | 'bothleft' | 'pick';
+export interface ShopJob { kind: 'shop'; items: ShopItem[]; purse: number; ask: ShopAsk; answer: number; pair?: [number, number] }
+
+const PARTS: [string, string][] = [['servo', '⚙'], ['fuse', '🔋'], ['lens', '🔍'], ['antenna', '📡'], ['bolt pack', '🔩'], ['star chip', '💠'], ['coolant', '🧊'], ['spark plug', '⚡']];
+
+/** Prices in cents, in steps of `step`. */
+const price = (rng: Rng, lo: number, hi: number, step: number) => int(rng, lo / step, hi / step) * step;
+
+/**
+ * Level 1: two prices, added (no cents spilling into dollars). 2: adding with a
+ * spill, or what's left of a round purse. 3: what's left, and two-step "buy
+ * both". 4 and 5: also "which two use it up exactly", and prices in nickels and pennies.
+ */
+export function shopJob(rng: Rng, level: number): ShopJob {
+  const names = [...PARTS].sort(() => rng() - 0.5);
+  const item = (i: number, cents: number): ShopItem => ({ name: names[i][0], icon: names[i][1], price: cents });
+  const step = level >= 5 ? 1 : level >= 3 ? 5 : 10;
+  const asks: ShopAsk[] = level <= 1 ? ['total'] : level === 2 ? ['total', 'left'] : level === 3 ? ['left', 'bothleft'] : ['bothleft', 'pick'];
+  const ask = pick(rng, asks);
+  for (let tries = 0; tries < 300; tries++) {
+    if (ask === 'total') {
+      const a = price(rng, 20, 150, step);
+      const b = price(rng, 10, 90, step);
+      const spill = (a % 100) + (b % 100) >= 100;
+      if ((level <= 1) === spill || a + b > 250) continue;
+      return { kind: 'shop', items: [item(0, a), item(1, b)], purse: 0, ask, answer: a + b };
+    }
+    if (ask === 'left') {
+      const purse = pick(rng, level <= 2 ? [100, 200] : [200, 300, 500]);
+      const a = price(rng, 15, purse - 15, step);
+      if (a % 100 === 0) continue;
+      return { kind: 'shop', items: [item(0, a)], purse, ask, answer: purse - a };
+    }
+    if (ask === 'bothleft') {
+      const purse = pick(rng, [300, 500]);
+      const a = price(rng, 40, 180, step);
+      const b = price(rng, 20, 120, step);
+      if (a + b >= purse - 10 || (a + b) % 100 === 0) continue;
+      return { kind: 'shop', items: [item(0, a), item(1, b)], purse, ask, answer: purse - a - b };
+    }
+    // Four parts; exactly one pair costs the whole purse.
+    const prices = [0, 1, 2, 3].map(() => price(rng, 25, 170, Math.max(5, step)));
+    if (new Set(prices).size < 4) continue;
+    const i = int(rng, 0, 3);
+    const j = (i + int(rng, 1, 3)) % 4;
+    const purse = prices[i] + prices[j];
+    let pairs = 0;
+    for (let x = 0; x < 4; x++) for (let y = x + 1; y < 4; y++) if (prices[x] + prices[y] === purse) pairs++;
+    if (pairs !== 1) continue;
+    return { kind: 'shop', items: prices.map((c, k) => item(k, c)), purse, ask, answer: purse, pair: [Math.min(i, j), Math.max(i, j)] };
+  }
+  return { kind: 'shop', items: [item(0, 120), item(1, 40)], purse: 0, ask: 'total', answer: 160 };
+}
+
+// ---- Times tables ------------------------------------------------------------------------------
+
+/** `groups` × `table` (rows of `table`). `missing`: the number of groups is asked instead ("? × 3 = 12"). */
+export interface TableJob { kind: 'tables'; groups: number; table: number; missing: boolean; answer: number }
+
+/**
+ * A times-table fact from the given tables. Level 1: the first table only, small
+ * (×2 to ×5). 2: the next table. 3: all of them, up to ×10. 4 and 5: sometimes
+ * the missing number instead.
+ */
+export function tableJob(rng: Rng, tables: number[], level: number): TableJob {
+  const table = level <= 1 ? tables[0] : level === 2 ? tables[Math.min(1, tables.length - 1)] : pick(rng, tables);
+  const groups = level <= 2 ? int(rng, 2, 5) : int(rng, 2, 10);
+  const missing = level >= 4 && rng() < 0.4;
+  return { kind: 'tables', groups, table, missing, answer: missing ? groups : groups * table };
+}
+
+/** Which tables each bay job teaches. */
+export const TABLES: Record<string, number[]> = { times34: [3, 4] };
+
 // ---- Making one ----------------------------------------------------------------------------
 
-export type Job = Add3Job | RulerJob | FracDiffJob | StoryJob | GraphJob | EvenOddJob | TimesJob | CalendarJob;
+export type Job = Add3Job | RulerJob | FracDiffJob | StoryJob | GraphJob | EvenOddJob | TimesJob | CalendarJob | ShopJob | TableJob;
 
 /** One problem of a kind ('mixed' picks one of the others; see ui/jobs.ts for the paper-only kinds). */
-export function makeJob(kind: Exclude<JobKind, 'mixed'>, rng: Rng, level: number, nasa = false): Job {
+export function makeJob(kind: Exclude<JobKind, 'mixed' | 'subtract'>, rng: Rng, level: number, nasa = false): Job {
   switch (kind) {
     case 'add3': return add3Job(rng, level);
     case 'ruler8': return rulerJob(rng, level);
@@ -357,5 +439,7 @@ export function makeJob(kind: Exclude<JobKind, 'mixed'>, rng: Rng, level: number
     case 'evenodd': return evenOddJob(rng, level);
     case 'times01': return timesJob(rng, level);
     case 'calendar': return calendarJob(rng, level);
+    case 'shop': return shopJob(rng, level);
+    case 'times34': return tableJob(rng, TABLES[kind], level);
   }
 }

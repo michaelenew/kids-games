@@ -1,14 +1,17 @@
 import { leaveSyncGroup, noteSaved, onRemoteSave, saveKey } from './sync/game';
 import { type Stamina, afterAnswer, setOver as setOverFor, setTotal as setTotalFor } from './skills/stamina';
-import { type SpecialState, specialDue } from './skills/special';
+import { type SpecialState, seriesOf, specialDue } from './skills/special';
 import { type RampKind, type RampState, afterRamp, rampRung } from './skills/ramp';
 import { type PaperKind, type PaperProgress, type PaperStep, afterProblem as afterPaperProblem, stepOf as stepOfPaper } from './skills/paper';
-import { GUEST, GUEST_KEY } from './guest';
+import { DEV, DEV_KEY, GUEST as VISITOR, GUEST_KEY } from './guest';
+
+/** A guest visit or a dev jump: a throwaway save that never syncs or backs up. */
+const GUEST = VISITOR || DEV;
 
 export type GearId = 'armor' | 'blaster' | 'boots';
 export type Mark = 0 | 1 | 2 | 3;
 /** The robots he can build up: BOLT (his first), STRIKER (the fighter jet), TITAN (the construction robot), RHINO (the tank) and TRIDENT (the submarine). */
-export type BotId = 'bolt' | 'jet' | 'titan' | 'tank' | 'sub' | 'stealth' | 'astro' | 'rover' | 'heli';
+export type BotId = 'bolt' | 'jet' | 'titan' | 'tank' | 'sub' | 'stealth' | 'astro' | 'rover' | 'heli' | 'voyager' | 'pixel';
 
 /** One robot's upgrades and armor plates. */
 export interface BotData {
@@ -147,6 +150,7 @@ export function inPreview(): boolean {
 
 function storeKey(): string {
   // A guest visit from Unicorn Rancher plays on its own save (see guest.ts).
+  if (DEV) return DEV_KEY;
   if (GUEST) return GUEST_KEY;
   return inPreview() ? PREVIEW_KEY : saveKey('mecha');
 }
@@ -355,6 +359,8 @@ export interface BotSpec {
   joinsAt?: string;
   /** Joins after this many special missions instead (the calls from Mars, see skills/special.ts). */
   joinsAfterSpecials?: number;
+  /** Joins after this many internet missions instead (the second special series). */
+  joinsAfterNet?: number;
   /** Shot damage and time between shots (seconds), by blaster mark. */
   damage: number[];
   cooldown: number[];
@@ -499,10 +505,38 @@ export const BOTS: Record<BotId, BotSpec> = {
       boots: { title: 'Boosters', skill: 'Adding & subtracting', perks: ['No boosters', 'One booster: dashes past some shots', 'Twin boosters: dashes past more', 'Triple boosters: dashes past lots of shots'] },
     },
   },
+  // VOYAGER, built by Sprocket to match NASA's real Voyager 1: joins when they pass the real one on the way out of the solar system.
+  voyager: {
+    name: 'VOYAGER', color: 0xe9c46a, nameColor: '#ffe9a8', joinsAt: 'star-voyager',
+    damage: [3, 4, 6, 8], cooldown: [0.2, 0.17, 0.14, 0.09], dodge: [0.06, 0.14, 0.24, 0.34], vehicle: '',
+    tab: { icon: '📡', fill: 0x4a4230, edge: 0xffe9a8, card: 0xe9c46a },
+    gear: {
+      armor: { title: 'Gold Foil Armor', skill: 'Place value', perks: ['No armor panels', 'Armor panels', 'Steel-framed panels', 'Gold-trimmed panels + spikes'] },
+      blaster: {
+        title: 'Dish Laser', skill: 'Measuring',
+        perks: ['Little laser, damage 3', 'Long laser, damage 4', 'Ringed laser, damage 6', 'Gold mega laser, damage 8'],
+      },
+      boots: { title: 'Thrusters', skill: 'Adding & subtracting', perks: ['No thrusters', 'One thruster: dashes past some shots', 'Twin thrusters: dashes past more', 'Triple thrusters: dashes past lots of shots'] },
+    },
+  },
+  // PIXEL, the robot from inside the internet: made of glowing blocks, it rebuilds itself into a starship. Joins after the first internet mission.
+  pixel: {
+    name: 'PIXEL', color: 0x35e0ff, nameColor: '#7ff7ff', joinsAfterNet: 1,
+    damage: [3, 4, 6, 8], cooldown: [0.18, 0.16, 0.13, 0.085], dodge: [0.06, 0.14, 0.24, 0.34], vehicle: 'BLOCK SHIP',
+    tab: { icon: '🟦', fill: 0x0f4f6a, edge: 0x7ff7ff, card: 0x35e0ff },
+    gear: {
+      armor: { title: 'Block Armor', skill: 'Place value', perks: ['No armor blocks', 'Armor blocks', 'Steel-framed blocks', 'Gold-trimmed blocks + spikes'] },
+      blaster: {
+        title: 'Byte Blaster', skill: 'Measuring',
+        perks: ['Little laser, damage 3', 'Long laser, damage 4', 'Ringed laser, damage 6', 'Gold mega laser, damage 8'],
+      },
+      boots: { title: 'Speed Chips', skill: 'Adding & subtracting', perks: ['No speed chips', 'One chip: dashes past some shots', 'Two chips: dashes past more', 'Three chips: dashes past lots of shots'] },
+    },
+  },
 };
 
 /** Robots in the order they join. */
-export const BOT_ORDER: BotId[] = ['bolt', 'jet', 'titan', 'tank', 'sub', 'stealth', 'astro', 'rover', 'heli'];
+export const BOT_ORDER: BotId[] = ['bolt', 'jet', 'titan', 'tank', 'sub', 'stealth', 'astro', 'rover', 'heli', 'voyager', 'pixel'];
 
 /** STRIKER's paint. */
 export const JET_COLOR = BOTS.jet.color;
@@ -512,6 +546,7 @@ export const TITAN_COLOR = BOTS.titan.color;
 export function botUnlocked(bot: BotId, s: SaveData = save()): boolean {
   const spec = BOTS[bot];
   if (spec.joinsAfterSpecials) return (s.special?.done ?? 0) >= spec.joinsAfterSpecials;
+  if (spec.joinsAfterNet) return (s.special?.netDone ?? 0) >= spec.joinsAfterNet;
   const at = spec.joinsAt;
   return !at || s.levelsDone.includes(at);
 }
@@ -614,6 +649,8 @@ const GADGET_NAMES: Record<BotId, Record<GadgetId, string>> = {
   astro: { mega: 'Mega Star Cannon', shield: 'Star Shield', drones: 'Satellite Drones', hyper: 'Warp Drive' },
   rover: { mega: 'Mega Laser', shield: 'Dust Shield', drones: 'Scout Drones', hyper: 'Rocket Wheels' },
   heli: { mega: 'Mega Laser', shield: 'Bubble Shield', drones: 'Mini Copters', hyper: 'Turbo Rotors' },
+  voyager: { mega: 'Mega Dish Laser', shield: 'Gold Shield', drones: 'Mini Probes', hyper: 'Warp Thrusters' },
+  pixel: { mega: 'Mega Byte Cannon', shield: 'Firewall Shield', drones: 'Bit Buddies', hyper: 'Turbo Chips' },
 };
 
 /** A gadget as a robot calls it. BOLT, TITAN and RHINO dash aside where the jet does rainbow rolls. */
@@ -630,7 +667,7 @@ export function superLabUnlocked(bot: BotId = 'jet', s: SaveData = save()): bool
   if (fullyUpgraded(bot, s)) return true;
   if (bot === 'jet') return s.levelsDone.includes('amz-landing');
   // TRIDENT and PHANTOM join after the Counterattack: their labs open when they do.
-  if (bot === 'sub' || bot === 'stealth' || bot === 'astro') return true;
+  if (bot === 'sub' || bot === 'stealth' || bot === 'astro' || bot === 'voyager' || bot === 'pixel') return true;
   return s.levelsDone.includes('arc-core');
 }
 
@@ -703,16 +740,21 @@ export function specialsUnlocked(s: SaveData = save()): boolean {
   return s.levelsDone.includes('mars-land');
 }
 
+/** The internet missions open up once the Mothership is beaten. */
+export function netUnlocked(s: SaveData = save()): boolean {
+  return s.levelsDone.includes('kuiper-home');
+}
+
 /**
  * Called when the garage opens: the special mission on offer, if any, and
  * whether it has only just come up (so it pops up big once). Also notes that
  * the game was open now, for "it's been a while".
  */
 export function specialOffer(now: number = Date.now(), s: SaveData = save()): { id: string; fresh: boolean } | undefined {
-  if (inPreview() || GUEST) return undefined;
+  if (inPreview() || VISITOR) return undefined;
   const st = (s.special ??= { done: 0, plays: 0 });
   const had = st.waiting;
-  const id = specialDue(st, now, specialsUnlocked(s));
+  const id = specialDue(st, now, { nasa: specialsUnlocked(s), net: netUnlocked(s) });
   st.seen = now;
   if (id) st.waiting = id;
   persist();
@@ -725,10 +767,13 @@ export function countMissionWon(s: SaveData = save()): void {
   st.plays++;
 }
 
-/** A special mission was finished. */
-export function specialDone(s: SaveData = save()): void {
+/** A special mission was finished (the one that was waiting, or `id`). */
+export function specialDone(s: SaveData = save(), id?: string): void {
   const st = (s.special ??= { done: 0, plays: 0 });
-  st.done++;
+  const series = seriesOf(id ?? st.waiting ?? '');
+  if (series === 'net') st.netDone = (st.netDone ?? 0) + 1;
+  else st.done++;
+  st.last = series;
   st.plays = 0;
   delete st.waiting;
   persist();

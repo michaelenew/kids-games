@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import {
-  applyCells, makeChainProblem, makePairProblem, makeQuickFact, signed,
+  applyCells, drillTables, makeChainProblem, makePairProblem, makeQuickFact, signed,
   type ChainProblem, type PairProblem, type QuickFact,
 } from '../skills/facts';
 import { activeBot, save } from '../state';
@@ -350,7 +350,7 @@ export class BootsBench extends BenchScene {
 
   private startFact() {
     // From the starship on, multiplication facts join the drill.
-    this.fact = this.keepProblem(() => makeQuickFact(Math.random, save().levelsDone.includes('space-launch')));
+    this.fact = this.keepProblem(() => makeQuickFact(Math.random, drillTables(save().levelsDone)));
     this.answer = '';
     this.drawFactSpring();
     const f = this.fact;

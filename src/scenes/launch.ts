@@ -3,6 +3,7 @@ import { upgradeRequired } from '../assist';
 import { REGIONS, forgeScene, repairsNeeded } from '../armor';
 import { type BotId, botData, botName, botUnlocked, botsUnlocked, save, setActiveBot, wantsControl } from '../state';
 import { alertBots, missionById, startBot } from '../three/missions';
+import { seriesOf } from '../skills/special';
 import { dialog } from '../ui/widgets';
 
 /**
@@ -63,9 +64,14 @@ export function readyThenGo(scene: Phaser.Scene, missionId: string, next: () => 
   else next();
 }
 
-/** Answer a call from Mars (a special mission): pick any robot, then straight out. No math on the way. */
+/**
+ * Answer a special mission. A call from Mars: pick any robot, then straight
+ * out, no math on the way. An internet mission: first the Code Room, where he
+ * programs the scout drone that opens the way in.
+ */
 export function startSpecial(scene: Phaser.Scene, missionId: string) {
-  scene.scene.start('Pick', { missionId, alert: true, special: true });
+  if (seriesOf(missionId) === 'net') scene.scene.start('CodeRoom', { missionId });
+  else scene.scene.start('Pick', { missionId, alert: true, special: true });
 }
 
 /**

@@ -63,10 +63,17 @@ export function makeChainProblem(rng: Rng): ChainProblem {
   }
 }
 
-/** Add or subtract within 20, like the packet's timed drill pages (with `times`, some ×2, ×5 and ×10 facts too). */
-export function makeQuickFact(rng: Rng, times = false): QuickFact {
-  if (times && rng() < 0.35) {
-    const a = [2, 5, 10][randInt(rng, 0, 2)];
+/** The times tables the timed drill mixes in, by how far he has got: 2s, 5s and 10s from the starship, 3s and 4s after Proxima. */
+export function drillTables(levelsDone: string[]): number[] {
+  if (!levelsDone.includes('space-launch')) return [];
+  return levelsDone.includes('prox-gate') ? [2, 5, 10, 3, 4] : [2, 5, 10];
+}
+
+/** Add or subtract within 20, like the packet's timed drill pages (with `times`, some facts from those tables too; true means 2, 5 and 10). */
+export function makeQuickFact(rng: Rng, times: boolean | number[] = false): QuickFact {
+  const tables = times === true ? [2, 5, 10] : times || [];
+  if (tables.length && rng() < 0.35) {
+    const a = tables[randInt(rng, 0, tables.length - 1)];
     const b = randInt(rng, 2, 9);
     return rng() < 0.5 ? { a, b, op: '×', answer: a * b } : { a: b, b: a, op: '×', answer: a * b };
   }

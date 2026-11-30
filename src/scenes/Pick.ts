@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
+import { seriesOf } from '../skills/special';
 import { lookFromSave, totalHp, totalMax } from '../armor';
 import { music, sfx } from '../audio';
-import { BOTS, type BotId, botData, botName, botsUnlocked, gadgetInfo, gadgetOf, hasSeen, markSeen, persist, save, setActiveBot } from '../state';
+import { BOTS, type BotId, botData, botName, botsUnlocked, gadgetInfo, gadgetOf, hasSeen, markSeen, persist, save, setActiveBot, setGadget } from '../state';
 import { missionById } from '../three/missions';
 import { Showcase } from '../three/showcase';
 import { getStage } from '../three/stage';
@@ -16,6 +17,9 @@ import { launchMission, needsFirstArmor, needsRepairs, readyThenGo } from './lau
  * Missions that call for reinforcements then ask who comes as backup. TITAN
  * and RHINO together combine into a mega bot (see three/megabot.ts).
  */
+/** How many robots fit on the screen at once. */
+const PAGE = 6;
+
 export class PickScene extends Phaser.Scene {
   private missionId = '';
   /** Set once he's picked who's going, while he picks the backup. */
@@ -24,12 +28,15 @@ export class PickScene extends Phaser.Scene {
   private alert = false;
   /** A call from Mars (a special mission): any robot, then straight out. */
   private special = false;
+  /** Which page of the collection is showing (-1: not chosen yet). */
+  private page = -1;
 
   constructor() {
     super('Pick');
   }
 
-  init(data: { missionId: string; main?: BotId; alert?: boolean; special?: boolean }) {
+  init(data: { missionId: string; main?: BotId; alert?: boolean; special?: boolean; page?: number }) {
+    this.page = data.page ?? -1;
     this.special = !!data.special;
     this.missionId = data.missionId;
     this.main = data.main ?? null;
@@ -41,20 +48,37 @@ export class PickScene extends Phaser.Scene {
     music('calm');
     const m = missionById(this.missionId);
     const main = this.main;
-    const bots = [...botsUnlocked(s)].reverse().filter((b) => b !== main);
-    const gap = W / bots.length;
-    const xOf = (i: number) => gap * (i + 0.5);
+    // A big collection comes a page at a time (the page with his last pick first).
+    const everyone = [...botsUnlocked(s)].reverse().filter((b) => b !== main);
+    const lastPick = main ? s.backups?.[this.missionId] : this.alert ? undefined : s.picks?.[this.missionId];
+    const pages = Math.ceil(everyone.length / PAGE);
+    if (this.page < 0) this.page = lastPick && everyone.includes(lastPick) ? Math.floor(everyone.indexOf(lastPick) / PAGE) : pages - 1;
+    this.page = Math.max(0, Math.min(pages - 1, this.page));
+    // Pages are the same size (the last one isn't a lonely robot or two).
+    const per = Math.ceil(everyone.length / pages);
+    const bots = everyone.slice(this.page * per, (this.page + 1) * per);
+    const gap = (pages > 1 ? W - 150 : W) / bots.length;
+    const xOf = (i: number) => (pages > 1 ? 75 : 0) + gap * (i + 0.5);
+    if (pages > 1) {
+      const turn = (d: number) => () => {
+        this.page = (this.page + d + pages) % pages;
+        this.scene.restart({ missionId: this.missionId, main: this.main, alert: this.alert, special: this.special, page: this.page });
+      };
+      button(this, 38, 400, 64, 150, '◀', turn(-1), { fill: 0x3d4458, size: 34 });
+      button(this, W - 38, 400, 64, 150, '▶', turn(1), { fill: 0x3d4458, size: 34 });
+      text(this, W - 110, 46, `${this.page + 1} / ${pages}`, 24, '#c9d6ff').setStroke('#000000', 5);
+    }
     new Showcase(getStage(this.game.canvas), bots.map((b, i) => ({
       look: lookFromSave(s, b), x: xOf(i), y: 470, height: gap < 170 ? 200 : 250, spin: 0.5, yaw: 0.6 + i,
     })));
     text(this, W / 2, 46, main ? 'WHO\'S YOUR BACKUP?' : 'WHO\'S GOING?', 50, '#ffd166').setStroke('#000000', 8);
     const where = m.title.replace(/^Invasion \d+: /, '');
-    const sub = main ? `Joins ${botName(main, s)} halfway, when you call for help` : this.special ? `📡 CALL FROM MARS: ${m.blurb}` : this.alert ? `🚨 ALERT: aliens are back at ${where}!` : where;
+    const sub = main ? `Joins ${botName(main, s)} halfway, when you call for help` : this.special ? `${seriesOf(m.id) === 'net' ? '🌐 INSIDE THE INTERNET' : '📡 CALL FROM MARS'}: ${m.blurb}` : this.alert ? `🚨 ALERT: aliens are back at ${where}!` : where;
     text(this, W / 2, 96, sub, 26, '#e0aaff').setStroke('#000000', 5);
     if (main) button(this, 95, 46, 160, 60, '◀ Back', () => this.scene.restart({ missionId: this.missionId }), { size: 24, fill: 0x3d4458 });
     else button(this, 95, 46, 160, 60, '◀ Garage', () => this.scene.start('Garage'), { size: 24, fill: 0x3d4458 });
 
-    const last = main ? s.backups?.[this.missionId] : this.alert ? undefined : s.picks?.[this.missionId];
+    const last = lastPick;
     // TITAN and RHINO can combine; the backup card for the other one says so.
     const partner: BotId | null = main === 'titan' ? 'tank' : main === 'tank' ? 'titan' : null;
     const small = gap < 170;
@@ -113,6 +137,11 @@ export class PickScene extends Phaser.Scene {
     const s = save();
     sfx.success();
     if (this.special) {
+      // Inside the internet, the scout drone he programmed comes along (unless a gadget is already fitted).
+      if (seriesOf(this.missionId) === 'net' && !gadgetOf(bot, s)) {
+        setGadget(bot, 'drones', s);
+        persist();
+      }
       this.scene.start('Invasion', { missionId: this.missionId, alert: true, bot });
       return;
     }

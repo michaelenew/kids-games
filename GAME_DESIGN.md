@@ -266,6 +266,7 @@ Keeping **skills** separate from **story** means a new chapter is mostly writing
 - **TRIDENT** (built): a sea-teal submarine robot with a glass dome helmet. Drops in for RHINO in the first ocean mission. Its armor is hull tiles shared into equal rows, which is where dividing lives.
 - **PHANTOM** (built): a violet stealth robot that cloaks (shots pass through it) and rides a hoverbike. Drops in for TRIDENT in the first volcano mission. Its armor is cloak cells, power bars cut into equal parts, which is where fractions live.
 - **ASTRO** (built): a white astronaut robot that turns into a starfighter. Lands on Titan in mission 71 (TITAN hands over to it) and fights the Titan set on foot. Review only: its benches use the regular forge.
+- **PERSEVERANCE, INGENUITY, VOYAGER and PIXEL** (built): models with add-ons on top. The first two come home from the calls from Mars, VOYAGER joins in mission 86, PIXEL after the first internet mission. Review only.
 - **Solar-system vehicles:** RHINO's Mars rover, TITAN's mining ship and lake hovercraft, TRIDENT's ice sub, PHANTOM's stealth shuttle and BOLT's rocket fighter. Any robot can ride them; each is built a part at a time in its vehicle bay.
 
 ### How the solar system is planned
@@ -296,6 +297,25 @@ Keeping **skills** separate from **story** means a new chapter is mostly writing
 | Titan & Saturn (71–75) | ASTRO on foot; TITAN's hovercraft; the starship | Even and odd; ×0 and ×1 | Dividing on the blank page |
 | Pluto (76–80) | Any robot, on PHANTOM's stealth shuttle | The calendar | Everything mixed into bay jobs, on his own |
 | Kuiper Belt (81–85) | Any robot, on BOLT's rocket fighter | Nothing new: the "war" | Everything on the blank page |
+
+### The road to the black hole (missions 86 on)
+
+The packet is done, so the galaxy run is the 3rd-grade year itself. Same shape as the solar system: sets of five, one vehicle per set built a part at a time, one new idea per set at the bench, real places and real facts.
+
+| Area | Vehicle | New focus |
+|------|---------|-----------|
+| Proxima Centauri (86–90) | STRIKER's star cruiser | Loose ends: shopping lists (money with a fixed purse), ×3 and ×4, subtraction on his own |
+| Inside the Internet (special missions) | on foot | Programming: commands, turns, repeat (the Code Room) |
+
+Still to come on the way to Sagittarius A*: the 6 to 9 times tables and the matching division facts, rounding to the nearest 10 and 100, comparing fractions and equal fractions, elapsed time, multiplying by tens, and weight and volume.
+
+### Requests for later (his ideas)
+
+- A round **inside a human heart**.
+- A round **inside a nose** (a "boogie shooter").
+- A round **inside a grenade** (not sure what that is yet).
+
+These fit the special-mission slot the internet missions use (a small world, a series of three, true facts on the way in).
 
 ---
 

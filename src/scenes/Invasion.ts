@@ -740,6 +740,19 @@ export class InvasionScene extends Phaser.Scene {
           { who: 'volt', text: 'THE MOTHERSHIP IS DOWN! The aliens are flying away, all the way out of the solar system!' },
           { who: 'volt', text: 'From the city to the Kuiper Belt... BOLT, STRIKER, TITAN, RHINO, TRIDENT, PHANTOM and ASTRO saved everyone.' },
           { who: 'sprocket', text: 'And YOU built every single thing they used. The best engineer in the whole solar system!' },
+          { who: 'volt', text: 'But they got away through that star gate... out to the STARS. If we want to stop them for good, we follow them.' },
+          { who: 'sprocket', text: 'Then STRIKER needs a ship fast enough to fly between stars. To the workshop!' },
+        ], after);
+      } else if (this.mission.id === 'star-voyager' && firstWin) {
+        dialog(this, [
+          { who: 'volt', text: 'Voyager 1 is safe, and so is its golden record. It will keep flying for millions of years.' },
+          { who: 'sprocket', text: 'I liked it so much that I built us one of our own, with a laser! VOYAGER joined your robots!' },
+        ], after);
+      } else if (this.mission.id === 'prox-gate' && firstWin) {
+        dialog(this, [
+          { who: 'volt', text: 'The Flare Station is gone! And its star map shows where they are all heading: the very MIDDLE of our galaxy.' },
+          { who: 'sprocket', text: 'In the middle of the Milky Way there is a giant BLACK HOLE called Sagittarius A-star. It is 26,000 light-years away, and it weighs as much as four million Suns!' },
+          { who: 'volt', text: 'Whatever they are building there, it is big. It is a long road, with a lot of stars on the way. We are going.' },
         ], after);
       } else if (next.key === 'VehicleBay') {
         dialog(this, [{ who: 'sprocket', text: 'Great job! Let\'s build the next part.' }], after);
@@ -815,7 +828,7 @@ export class InvasionScene extends Phaser.Scene {
       if (isSpecial(this.mission.id)) {
         // The first two calls from Mars each bring a new robot home: PERSEVERANCE, then INGENUITY.
         const had = botsUnlocked(s);
-        specialDone(s);
+        specialDone(s, this.mission.id);
         joined = botsUnlocked(s).find((b) => !had.includes(b));
       }
       const g = gadgetOf(this.bot, s);

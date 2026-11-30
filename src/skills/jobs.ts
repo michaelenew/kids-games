@@ -1,4 +1,5 @@
 import type { JobKind } from './bays';
+import { type ElapsedJob, type FracCmpJob, type MeasureJob, type RoundJob, type Times10Job, elapsedJob, fracCmpJob, measureJob, roundJob, times10Job } from './galaxy';
 
 /**
  * The problems for the solar system's vehicle bays (see skills/bays.ts and
@@ -406,8 +407,11 @@ export function shopJob(rng: Rng, level: number): ShopJob {
 
 // ---- Times tables ------------------------------------------------------------------------------
 
-/** `groups` × `table` (rows of `table`). `missing`: the number of groups is asked instead ("? × 3 = 12"). */
-export interface TableJob { kind: 'tables'; groups: number; table: number; missing: boolean; answer: number }
+/**
+ * `groups` × `table` (rows of `table`). `missing`: the number of groups is asked instead ("? × 3 = 12").
+ * `divide`: the same question written as a division ("12 ÷ 3 = ?").
+ */
+export interface TableJob { kind: 'tables'; groups: number; table: number; missing: boolean; divide?: boolean; answer: number }
 
 /**
  * A times-table fact from the given tables. Level 1: the first table only, small
@@ -416,20 +420,32 @@ export interface TableJob { kind: 'tables'; groups: number; table: number; missi
  */
 export function tableJob(rng: Rng, tables: number[], level: number): TableJob {
   const table = level <= 1 ? tables[0] : level === 2 ? tables[Math.min(1, tables.length - 1)] : pick(rng, tables);
+  // Tables past 5 start smaller still (6 × 2 to 6 × 5), then the whole table.
   const groups = level <= 2 ? int(rng, 2, 5) : int(rng, 2, 10);
   const missing = level >= 4 && rng() < 0.4;
   return { kind: 'tables', groups, table, missing, answer: missing ? groups : groups * table };
 }
 
 /** Which tables each bay job teaches. */
-export const TABLES: Record<string, number[]> = { times34: [3, 4] };
+export const TABLES: Record<string, number[]> = { times34: [3, 4], times6: [6], times7: [7], times8: [8], times9: [9], times69: [6, 7, 8, 9] };
+
+/**
+ * A division fact: "how many 6s make 24", written 24 ÷ 6. Level 1: by 2, 5 and
+ * 10. 2: by 3 and 4. 3 and up: by 6, 7, 8 and 9 too.
+ */
+export function divJob(rng: Rng, level: number): TableJob {
+  const table = pick(rng, level <= 1 ? [2, 5, 10] : level === 2 ? [3, 4] : level === 3 ? [3, 4, 6, 7] : [6, 7, 8, 9]);
+  const groups = level <= 2 ? int(rng, 2, 6) : int(rng, 2, 10);
+  return { kind: 'tables', groups, table, missing: true, divide: true, answer: groups };
+}
 
 // ---- Making one ----------------------------------------------------------------------------
 
-export type Job = Add3Job | RulerJob | FracDiffJob | StoryJob | GraphJob | EvenOddJob | TimesJob | CalendarJob | ShopJob | TableJob;
+export type Job = Add3Job | RulerJob | FracDiffJob | StoryJob | GraphJob | EvenOddJob | TimesJob | CalendarJob | ShopJob | TableJob
+  | RoundJob | FracCmpJob | ElapsedJob | Times10Job | MeasureJob;
 
 /** One problem of a kind ('mixed' picks one of the others; see ui/jobs.ts for the paper-only kinds). */
-export function makeJob(kind: Exclude<JobKind, 'mixed' | 'subtract'>, rng: Rng, level: number, nasa = false): Job {
+export function makeJob(kind: Exclude<JobKind, 'mixed' | 'subtract' | 'galaxymix'>, rng: Rng, level: number, nasa = false): Job {
   switch (kind) {
     case 'add3': return add3Job(rng, level);
     case 'ruler8': return rulerJob(rng, level);
@@ -440,6 +456,18 @@ export function makeJob(kind: Exclude<JobKind, 'mixed' | 'subtract'>, rng: Rng, 
     case 'times01': return timesJob(rng, level);
     case 'calendar': return calendarJob(rng, level);
     case 'shop': return shopJob(rng, level);
-    case 'times34': return tableJob(rng, TABLES[kind], level);
+    case 'times34':
+    case 'times69': return tableJob(rng, TABLES[kind], level);
+    // One table on its own: small at first, the whole table (and the missing number) later.
+    case 'times6':
+    case 'times7':
+    case 'times8':
+    case 'times9': return tableJob(rng, TABLES[kind], level <= 2 ? 1 : level);
+    case 'divfacts': return divJob(rng, level);
+    case 'round': return roundJob(rng, level);
+    case 'fraccmp': return fracCmpJob(rng, level);
+    case 'elapsed': return elapsedJob(rng, level);
+    case 'times10': return times10Job(rng, level);
+    case 'measure': return measureJob(rng, level);
   }
 }

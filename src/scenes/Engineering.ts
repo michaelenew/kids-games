@@ -43,6 +43,16 @@ const STORY: Record<BotId, Record<GearId, string>> = {
     blaster: 'Cut a longer laser barrel for bigger shots.',
     boots: 'Fuel the thrusters to dash past shots.',
   },
+  webb: {
+    armor: 'Forge sun-shield panels so hits hurt less.',
+    blaster: 'Cut a longer laser barrel for bigger shots.',
+    boots: 'Fuel the thrusters to dash past shots.',
+  },
+  nova: {
+    armor: 'Forge star armor so hits hurt less.',
+    blaster: 'Cut a longer flare barrel for bigger shots.',
+    boots: 'Fuel the comet jets to dash past shots.',
+  },
   pixel: {
     armor: 'Forge armor blocks so hits hurt less.',
     blaster: 'Cut a longer blaster barrel for bigger shots.',

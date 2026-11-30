@@ -754,6 +754,46 @@ export class InvasionScene extends Phaser.Scene {
           { who: 'sprocket', text: 'In the middle of the Milky Way there is a giant BLACK HOLE called Sagittarius A-star. It is 26,000 light-years away, and it weighs as much as four million Suns!' },
           { who: 'volt', text: 'Whatever they are building there, it is big. It is a long road, with a lot of stars on the way. We are going.' },
         ], after);
+      } else if (this.mission.id === 'trap-walker' && firstWin) {
+        dialog(this, [
+          { who: 'volt', text: 'The walker is down, and all seven planets are free! Next on the road: the ORION NEBULA, where stars are born.' },
+          { who: 'sprocket', text: 'It is a long way, so VOYAGER gets a star clipper with sails that catch starlight!' },
+        ], after);
+      } else if (this.mission.id === 'orion-webb' && firstWin) {
+        dialog(this, [
+          { who: 'sprocket', text: 'The James Webb telescope showed us the way in, so I built us one too. Gold mirror, sun shield and all. WEBB joined your robots!' },
+        ], after);
+      } else if (this.mission.id === 'orion-forge' && firstWin) {
+        dialog(this, [
+          { who: 'volt', text: 'ONE HUNDRED missions! The Harvester is scrap and the baby stars are safe.' },
+          { who: 'sprocket', text: 'One hundred! Do you know how many problems you solved to get here? I lost count. Next: the Seven Sisters, and PIXEL wants to build the ship this time.' },
+        ], after);
+      } else if (this.mission.id === 'plei-crown' && firstWin) {
+        dialog(this, [
+          { who: 'volt', text: 'The crown is broken and the Seven Sisters shine again. They are running for the CRAB NEBULA: a star that exploded.' },
+          { who: 'sprocket', text: 'WEBB can see through the glowing gas. Let\'s build it a mirror ship!' },
+        ], after);
+      } else if (this.mission.id === 'crab-heart' && firstWin) {
+        dialog(this, [
+          { who: 'volt', text: 'The pulsar is spinning free again, thirty times a second. Only one stop left before the middle of the galaxy: the PILLARS OF CREATION.' },
+          { who: 'sprocket', text: 'That needs something tough. RHINO, it\'s your turn: a star tank!' },
+        ], after);
+      } else if (this.mission.id === 'pillar-eagle' && firstWin) {
+        dialog(this, [
+          { who: 'sprocket', text: 'NOVA is part of the team! It has a little star for a heart, and it folds up into a blazing comet. Its armor is bare, though. To the forge!' },
+        ], after);
+      } else if (this.mission.id === 'pillar-top' && firstWin) {
+        dialog(this, [
+          { who: 'volt', text: 'The Pillar Titan has fallen. Nothing left between us and the middle of the galaxy... and the black hole.' },
+          { who: 'sprocket', text: 'For this one we build ONE ship, the biggest ever, with room for every robot you have. The FLAGSHIP!' },
+        ], after);
+      } else if (this.mission.id === 'core-engine' && firstWin) {
+        dialog(this, [
+          { who: 'volt', text: 'THE DARK ENGINE IS GONE! The black hole swallowed it whole. Nothing comes back out of there. Not ever.' },
+          { who: 'volt', text: 'From a junkyard in the city, to the Moon, to Pluto, to the middle of the Milky Way. One hundred and twenty missions.' },
+          { who: 'sprocket', text: 'And you built it all: every robot, every ship, every plate of armor. You can add, subtract, multiply, divide, measure, tell the time and write programs. You are the best engineer in the GALAXY.' },
+          { who: 'volt', text: 'The galaxy is safe. Although... our telescopes just picked up something odd in the galaxy next door. Andromeda. But that is a story for another day.' },
+        ], after);
       } else if (next.key === 'VehicleBay') {
         dialog(this, [{ who: 'sprocket', text: 'Great job! Let\'s build the next part.' }], after);
       } else if (next.key === 'StarshipDock') {

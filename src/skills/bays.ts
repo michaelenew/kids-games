@@ -20,11 +20,21 @@ import type { SaveData } from '../state';
  * Then out of the solar system, toward the black hole in the middle of the galaxy:
  * - Proxima Centauri (86–90): STRIKER's star cruiser. The loose ends: shopping lists with
  *   a fixed purse (money), the 3 and 4 times tables, and subtraction on his own.
+ * - TRAPPIST-1 (91–95): ASTRO's planet hopper. The 6, 7, 8 and 9 times tables, and division facts.
+ * - The Orion Nebula (96–100): VOYAGER's star clipper. Rounding to the nearest 10 and 100.
+ * - The Pleiades (101–105): PIXEL's block cruiser. Comparing fractions, and equal fractions.
+ * - The Crab Nebula (106–110): WEBB's mirror ship. Elapsed time.
+ * - The Pillars of Creation (111–115): RHINO's star tank. Multiplying by tens.
+ * - Sagittarius A* (116–120): the flagship, everyone's. Weight and volume, then everything from the galaxy.
+ * Each set also brings back the sets before it, a job or two per part.
  */
 
 export type JobKind = 'add3' | 'ruler8' | 'story' | 'graph' | 'fracdiff' | 'evenodd' | 'times01' | 'calendar' | 'mixed'
   // The galaxy (86 on): shopping lists (money), the 3 and 4 times tables, and written subtraction at whatever the ramp says.
-  | 'shop' | 'times34' | 'subtract';
+  | 'shop' | 'times34' | 'subtract'
+  // The road to the black hole (91 on, see skills/galaxy.ts): one table at a time, then all four; division facts;
+  // rounding; comparing fractions; elapsed time; times tens; weight and volume; and a mix of all of these.
+  | 'times6' | 'times7' | 'times8' | 'times9' | 'times69' | 'divfacts' | 'round' | 'fraccmp' | 'elapsed' | 'times10' | 'measure' | 'galaxymix';
 
 export interface BayPart {
   name: string;
@@ -175,6 +185,114 @@ export const BAYS: BaySet[] = [
       ['The star map dish, to find our way. At the market: how much is left in your purse?'],
       ['Laser turrets! Now find which two parts use up your purse exactly.'],
       ['The NOVA CANNON. Last part! Show me everything.'],
+    ],
+  },
+  {
+    id: 'trappist', title: 'HOPPER BAY', vehicle: 'planet hopper', who: 'ASTRO', ride: 'hopper', color: '#ffe28a', after: 'prox-gate',
+    missions: ['trap-arrive', 'trap-ice', 'trap-lava', 'trap-sky', 'trap-walker'],
+    parts: [
+      { name: 'Hover pads', jobs: ['times6', 'times6', 'divfacts'], level: 1 },
+      { name: 'Jump jets', jobs: ['times7', 'times7', 'times6'], level: 2 },
+      { name: 'Planet scanner', jobs: ['times8', 'times8', 'divfacts'], level: 3 },
+      { name: 'Shield bubble', jobs: ['times9', 'times9', 'times69'], level: 4 },
+      { name: 'Twin star cannons', jobs: ['times69', 'divfacts', 'times69'], level: 5 },
+    ],
+    intros: [
+      ['Next stop: TRAPPIST-1, a little red star with SEVEN planets, each about as big as Earth! ASTRO gets a PLANET HOPPER to jump from one to the next.', 'Its hover pads come in rows of 6. Time for the 6 times table! And some sharing: how many 6s make 24?'],
+      ['Jump jets! They fire in rows of 7. The 7 times table.'],
+      ['The planet scanner. Rows of 8 now, and more dividing.'],
+      ['A shield bubble! The 9s. Here\'s a trick: the two digits of every 9 fact add up to 9. 18, 27, 36…'],
+      ['Twin star cannons! All four tables, mixed up. You know these!'],
+    ],
+  },
+  {
+    id: 'orion', title: 'CLIPPER DOCK', vehicle: 'star clipper', who: 'VOYAGER', ride: 'clipper', color: '#ffe9a8', after: 'trap-walker',
+    missions: ['orion-webb', 'orion-clouds', 'orion-trapezium', 'orion-baby', 'orion-forge'],
+    parts: [
+      { name: 'Solar sails', jobs: ['round', 'round', 'times69'], level: 1 },
+      { name: 'Ion engines', jobs: ['round', 'round', 'divfacts'], level: 2 },
+      { name: 'Big dish', jobs: ['round', 'round', 'shop'], level: 3 },
+      { name: 'Gold shields', jobs: ['round', 'times69', 'round'], level: 4 },
+      { name: 'Comet cannon', jobs: ['round', 'divfacts', 'round'], level: 5 },
+    ],
+    intros: [
+      ['The ORION NEBULA is a giant cloud where new stars are being born. It is 1,300 light-years away! VOYAGER gets a STAR CLIPPER with huge solar sails.', 'Out here the numbers get BIG, so pilots ROUND them: about how many? Find the nearest ten on the number line.'],
+      ['Ion engines. Rounding again: watch out for numbers right in the middle. Halfway rounds UP!'],
+      ['The big dish. Now the nearest HUNDRED.'],
+      ['Gold shields. Three-digit numbers to the nearest ten.'],
+      ['The comet cannon! Tens and hundreds, mixed.'],
+    ],
+  },
+  {
+    id: 'pleiades', title: 'BLOCK DOCK', vehicle: 'block cruiser', who: 'PIXEL', ride: 'blockship', color: '#7ff7ff', after: 'orion-forge',
+    missions: ['plei-sisters', 'plei-dust', 'plei-swarm', 'plei-maia', 'plei-crown'],
+    parts: [
+      { name: 'Block hull', jobs: ['fraccmp', 'fraccmp', 'round'], level: 1 },
+      { name: 'Pixel wings', jobs: ['fraccmp', 'fraccmp', 'times69'], level: 2 },
+      { name: 'Data sails', jobs: ['fraccmp', 'fraccmp', 'round'], level: 3 },
+      { name: 'Glitch shield', jobs: ['fraccmp', 'divfacts', 'fraccmp'], level: 4 },
+      { name: 'Byte cannons', jobs: ['fraccmp', 'round', 'fraccmp'], level: 5 },
+    ],
+    intros: [
+      ['The PLEIADES: the Seven Sisters! A cluster of hot blue stars you can see from your own back yard. PIXEL builds a BLOCK CRUISER, one block at a time.', 'Its power bars are cut into equal parts. Which bar has MORE lit: 3/8 or 5/8? Same-size parts, so more parts is more.'],
+      ['Pixel wings. Now a tricky one: 1/3 or 1/6? Cut a bar into MORE parts and each part gets SMALLER.'],
+      ['Data sails. Some fractions look different but light up the SAME amount: 1/2 is the same as 2/4!'],
+      ['The glitch shield. Less, equal or more, all mixed up.'],
+      ['Byte cannons! And one more thing: 1/2 = how many eighths?'],
+    ],
+  },
+  {
+    id: 'crab', title: 'MIRROR DOCK', vehicle: 'mirror ship', who: 'WEBB', ride: 'mirror', color: '#ffd166', after: 'plei-crown',
+    missions: ['crab-cloud', 'crab-threads', 'crab-beam', 'crab-pulse', 'crab-heart'],
+    parts: [
+      { name: 'Sun shield', jobs: ['elapsed', 'elapsed', 'fraccmp'], level: 1 },
+      { name: 'Gold mirrors', jobs: ['elapsed', 'elapsed', 'round'], level: 2 },
+      { name: 'Pulse engines', jobs: ['elapsed', 'elapsed', 'times69'], level: 3 },
+      { name: 'Star tracker', jobs: ['elapsed', 'fraccmp', 'elapsed'], level: 4 },
+      { name: 'Light cannon', jobs: ['elapsed', 'divfacts', 'elapsed'], level: 5 },
+    ],
+    intros: [
+      ['The CRAB NEBULA is what is left of a star that EXPLODED. In its middle is a pulsar: a tiny star that spins and ticks like a clock. WEBB builds a MIRROR SHIP.', 'A ticking star means it\'s time for TIME. A scan starts at 3:10 and ends at 3:35. How long did it take? Count along the time line.'],
+      ['Gold mirrors. Now you know when it starts and how long it takes. When does it END?'],
+      ['Pulse engines. These go past the o\'clock: hop to the o\'clock first, then the rest.'],
+      ['The star tracker. Past the o\'clock: when does it end?'],
+      ['The light cannon! Times to the minute.'],
+    ],
+  },
+  {
+    id: 'pillars', title: 'TANK DOCK', vehicle: 'star tank', who: 'RHINO', ride: 'startank', color: '#9dff6a', after: 'crab-heart',
+    missions: ['pillar-eagle', 'pillar-towers', 'pillar-tips', 'pillar-inside', 'pillar-top'],
+    parts: [
+      { name: 'Armored hull', jobs: ['times10', 'times10', 'elapsed'], level: 1 },
+      { name: 'Grav tracks', jobs: ['times10', 'times10', 'times69'], level: 2 },
+      { name: 'Twin railguns', jobs: ['times10', 'times10', 'fraccmp'], level: 3 },
+      { name: 'Missile racks', jobs: ['times10', 'round', 'times10'], level: 4 },
+      { name: 'Mega turret', jobs: ['times10', 'elapsed', 'times10'], level: 5 },
+    ],
+    intros: [
+      ['The PILLARS OF CREATION: towers of gas and dust so tall that light takes YEARS to climb them. RHINO needs something tough. A STAR TANK!', 'Its armor comes in boxes of TEN. 4 boxes of 10 is 40. Times ten: just put a zero on the end!'],
+      ['Grav tracks. Now boxes of 20 and 30. Think 4 × 3 = 12… so 4 × 30 is 12 TENS: 120.'],
+      ['Twin railguns. Bigger tens: 40s and 50s.'],
+      ['Missile racks. All the way up to 90s.'],
+      ['The mega turret! And the missing number: how many 30s make 120?'],
+    ],
+  },
+  {
+    id: 'core', title: 'FLAGSHIP DOCK', vehicle: 'flagship', who: 'EVERYONE', ride: 'flagship', color: '#ff9f6b', after: 'pillar-top',
+    missions: ['core-crowd', 'core-s2', 'core-disc', 'core-edge', 'core-engine'],
+    parts: [
+      { name: 'Main hull', jobs: ['measure', 'measure', 'times10'], level: 1 },
+      { name: 'Gravity engines', jobs: ['measure', 'measure', 'galaxymix'], level: 2 },
+      { name: 'Hangar deck', jobs: ['measure', 'galaxymix', 'measure'], level: 3 },
+      { name: 'Shield ring', jobs: ['measure', 'galaxymix', 'galaxymix'], level: 4 },
+      { name: 'Star lance', jobs: ['galaxymix', 'measure', 'galaxymix', 'galaxymix'], level: 5 },
+    ],
+    intros: [
+      ['This is it: the middle of the galaxy, and the black hole SAGITTARIUS A-STAR. For this one EVERY robot helps build one giant ship: the FLAGSHIP.', 'Near a black hole, how HEAVY things are matters a lot. Let\'s weigh the cargo: read the scale in GRAMS.'],
+      ['Gravity engines. Grams or kilograms? Milliliters or liters? Pick the unit that fits.'],
+      ['The hangar deck, with room for every robot. Reading the coolant beakers now.'],
+      ['The shield ring. Weighing problems, and everything else you learned on the way here.'],
+      ['The STAR LANCE. The last part of the last ship. Everything you know, one more time!'],
     ],
   },
 ];

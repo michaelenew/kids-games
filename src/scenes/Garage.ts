@@ -60,7 +60,12 @@ const SKILL_LABELS: Record<string, string> = {
   times01: 'Hover bay: times 0 and times 1',
   calendar: 'Shuttle bay: the calendar (days, weeks, dates)',
   shopping: 'Cruiser dock: shopping lists (money: totals, what\'s left, spend it all)',
-  tables: 'Cruiser dock: times tables (3s and 4s)',
+  tables: 'Times tables (3s and 4s at the cruiser dock; 6s to 9s and division facts at the hopper bay)',
+  rounding: 'Clipper dock: rounding to the nearest 10 and 100',
+  fraccmp: 'Block dock: comparing fractions, equal fractions',
+  elapsed: 'Mirror dock: elapsed time (how long, when does it end)',
+  times10: 'Tank dock: multiplying by tens (4 × 30)',
+  measure: 'Flagship dock: weight and volume (grams, kilograms, milliliters, liters)',
   coding: 'Code Room: programming the scout drone (commands, turns, repeat)',
 };
 
@@ -526,6 +531,12 @@ const AREAS: { env: string; label: string; color: string; fill: number; edge: nu
   { env: 'pluto', label: 'PLUTO', color: '#c9d8ff', fill: 0x3a4a7a, edge: 0xc9d8ff },
   { env: 'kuiper', label: 'KUIPER BELT', color: '#9ad1ff', fill: 0x24305a, edge: 0x9ad1ff },
   { env: 'proxima', label: 'PROXIMA CENTAURI', color: '#ffb199', fill: 0x6a2420, edge: 0xffb199 },
+  { env: 'trappist', label: 'TRAPPIST-1', color: '#ffc9a8', fill: 0x7a3420, edge: 0xffc9a8 },
+  { env: 'orion', label: 'ORION NEBULA', color: '#ffb3e6', fill: 0x6a2460, edge: 0xffb3e6 },
+  { env: 'pleiades', label: 'THE PLEIADES', color: '#a8d8ff', fill: 0x204a8a, edge: 0xa8d8ff },
+  { env: 'crab', label: 'CRAB NEBULA', color: '#ffd9a0', fill: 0x6a4a20, edge: 0xffd9a0 },
+  { env: 'pillars', label: 'PILLARS OF CREATION', color: '#ffcf9a', fill: 0x5a3a2a, edge: 0xffcf9a },
+  { env: 'sgra', label: 'THE BLACK HOLE', color: '#ff9f6b', fill: 0x3a1a10, edge: 0xff9f6b },
 ];
 
 const envOf = (m: (typeof MISSIONS)[number]) => m.area ?? (m.env === 'rings' ? 'titan' : m.env) ?? 'city';

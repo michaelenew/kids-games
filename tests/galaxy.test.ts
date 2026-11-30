@@ -42,7 +42,7 @@ describe('out of the solar system: Proxima Centauri (86 to 90)', () => {
     expect(nextBayPart(bay, s)).toBeUndefined();
     s.levelsDone.push('kuiper-home');
     expect(nextBayPart(bay, s)).toBe(0);
-    expect(BAYS[BAYS.length - 1].id).toBe('proxima');
+    expect(BAYS.map((b) => b.id)).toContain('proxima');
   });
 
   it('VOYAGER joins after the first mission, and every robot has a model', () => {

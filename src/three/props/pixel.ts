@@ -422,7 +422,7 @@ export function pixel(): Prop & { morph(k: number): void } {
     }
     // (Every frame: the robot puts a part back where it was whenever it is refitted.)
     const e = smooth(k);
-    for (const r of riders) place(r, e);
+    if (riders) for (const r of riders) place(r, e);
   }
 
   function place(r: Rider, e: number) {

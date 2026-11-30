@@ -39,6 +39,8 @@ export interface Save {
   volcano?: number;
   /** Deep sea missions won with TRIDENT. */
   deep?: number;
+  /** Dragons tamed. They come in a fixed order (see dragons.ts), so a count is enough. */
+  dragons?: number;
 }
 
 // The save lives under 'unicorn-rancher-v1'. A device can keep more saves,

@@ -264,4 +264,19 @@ describe('upgrades', () => {
     expect(save().unicorns[1].upgrades).toEqual(['invisible']);
     expect(save().unicorns[4].upgrades).toBeUndefined();
   });
+
+  it('dragons come in a fixed order, and no two share a name', async () => {
+    const { dragonFor, dragonsOwned, DRAGON_BODY_COUNT, DRAGON_EYE_COUNT } = await import('../src/unicorn/dragons');
+    expect(dragonFor(0)).toEqual({ name: 'Shadow', look: { body: 0, eyes: 0 } });
+    const many = dragonsOwned(300);
+    expect(new Set(many.map((d) => d.name)).size).toBe(300);
+    for (const d of many) {
+      expect(d.look.body).toBeLessThan(DRAGON_BODY_COUNT);
+      expect(d.look.eyes).toBeLessThan(DRAGON_EYE_COUNT);
+    }
+    // Every scale color meets every eye color eventually.
+    expect(new Set(many.map((d) => `${d.look.body}/${d.look.eyes}`)).size).toBe(DRAGON_BODY_COUNT * DRAGON_EYE_COUNT);
+    expect(dragonsOwned(undefined)).toEqual([]);
+    expect(JSON.stringify(dragonsOwned(5))).toBe(JSON.stringify(dragonsOwned(5)));
+  });
 });

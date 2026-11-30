@@ -2,13 +2,15 @@ import * as THREE from 'three';
 import { type Ctx, freshPlace, stats } from '../ctx';
 import { say } from '../speak';
 import { sfx } from '../sfx';
+import { dragonsOwned, type OwnedDragon } from '../dragons';
 import { feedUnlocked } from '../learn';
 import { hasUpgrade } from '../upgrades';
 import { type OwnedUnicorn, persist, save } from '../state';
+import { Dragon } from '../three/dragon';
 import { Unicorn } from '../three/unicorn';
 import { barn, cloud, fence, flowers, ground, hills, rainbow, trees } from '../three/world';
 
-export type Activity = 'trail' | 'race' | 'aliens' | 'robots' | 'volcano' | 'deep' | 'magic' | 'stars' | 'dance' | 'style' | 'feed';
+export type Activity = 'trail' | 'race' | 'aliens' | 'robots' | 'dragons' | 'volcano' | 'deep' | 'magic' | 'stars' | 'dance' | 'style' | 'feed';
 
 const PADDOCK = 13;
 
@@ -18,6 +20,19 @@ interface Roamer {
   target: THREE.Vector3;
   rest: number;
   gallop: boolean;
+}
+
+/** One of her dragons, circling over the ranch. */
+interface Flyer {
+  d: Dragon;
+  data: OwnedDragon;
+  /** Where it is around its circle. */
+  a: number;
+  radius: number;
+  height: number;
+  speed: number;
+  /** A loop-the-loop in progress (0–1), or -1. */
+  loop: number;
 }
 
 /** Build the ranch scenery (also the backdrop for feeding time). */
@@ -72,8 +87,8 @@ export function buildRanch(ctx: Ctx): void {
  * around. Tap a unicorn and it rears up and says hi. Resolves with the
  * activity she picks.
  */
-export function ranch(ctx: Ctx, opts: { arrival?: OwnedUnicorn; backdrop?: boolean } = {}): Promise<Activity> {
-  const { arrival, backdrop } = opts;
+export function ranch(ctx: Ctx, opts: { arrival?: OwnedUnicorn; dragonHome?: string; backdrop?: boolean } = {}): Promise<Activity> {
+  const { arrival, dragonHome, backdrop } = opts;
   const { stage, ui } = ctx;
   const fx = freshPlace(ctx);
   buildRanch(ctx);
@@ -100,6 +115,27 @@ export function ranch(ctx: Ctx, opts: { arrival?: OwnedUnicorn; backdrop?: boole
     newcomer.rest = 0;
   }
 
+  // Her dragons circle overhead (the newest few).
+  const flyers: Flyer[] = dragonsOwned(sv.dragons).slice(-3).map((data, i) => {
+    const d = new Dragon(data.look);
+    d.flying = true;
+    d.flapRate = 1.3 + i * 0.15;
+    d.holder.scale.setScalar(1.3);
+    stage.world.add(d.holder);
+    return { d, data, a: i * 2.1, radius: 9 + i * 3, height: 7.5 + i * 1.6, speed: (i % 2 ? -1 : 1) * (0.36 - i * 0.05), loop: -1 };
+  });
+  const fly = (f: Flyer, dt: number) => {
+    f.a += dt * f.speed;
+    if (f.loop >= 0) f.loop = f.loop + dt * 0.7 >= 1 ? -1 : f.loop + dt * 0.7;
+    const k = Math.max(0, f.loop);
+    const dir = Math.sign(f.speed);
+    f.d.holder.position.set(Math.sin(f.a) * f.radius, f.height + Math.sin(f.a * 2) * 0.8 + Math.sin(k * Math.PI) * 3.5, Math.cos(f.a) * f.radius);
+    // Nose along the circle, leaning into the turn; a loop tips it all the way over.
+    f.d.holder.rotation.set(-k * Math.PI * 2, f.a + (dir * Math.PI) / 2, 0, 'YXZ');
+    f.d.holder.rotation.z = -dir * 0.3;
+    f.d.update(dt);
+  };
+
   let camA = 0.6;
   const camLook = new THREE.Vector3(0, 1.5, 0);
   stage.onFrame((dt) => {
@@ -110,6 +146,7 @@ export function ranch(ctx: Ctx, opts: { arrival?: OwnedUnicorn; backdrop?: boole
     stage.camera.lookAt(camLook);
     for (const ro of roamers) roam(ro, dt);
     for (const ro of roamers) ro.u.update(dt);
+    for (const f of flyers) fly(f, dt);
   });
 
   // Tap a unicorn: it rears up, neighs and says its name.
@@ -118,6 +155,17 @@ export function ranch(ctx: Ctx, opts: { arrival?: OwnedUnicorn; backdrop?: boole
     if (e.target !== stage.renderer.domElement) return;
     const p = new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
     ray.setFromCamera(p, stage.camera);
+    // A dragon does a loop-the-loop and says hi. (A tap near it counts: it's moving.)
+    const flyer = flyers.find((f) => f.loop < 0 && ray.ray.distanceToPoint(f.d.holder.position) < 2);
+    if (flyer) {
+      flyer.loop = 0;
+      sfx.chirp();
+      sfx.whoosh();
+      fx.sparkles(flyer.d.holder.position.clone(), { count: 40 });
+      fx.hearts(flyer.d.holder.position.clone().add(new THREE.Vector3(0, 1.5, 0)), 4);
+      void say(`Hi! I'm ${flyer.data.name} the dragon!`);
+      return;
+    }
     for (const ro of roamers) {
       if (ray.intersectObject(ro.u.holder, true).length && !ro.u.rearing) {
         ro.rest = 2.5;
@@ -167,6 +215,7 @@ export function ranch(ctx: Ctx, opts: { arrival?: OwnedUnicorn; backdrop?: boole
       { icon: '🌋', label: 'Volcano', locked: none, onTap: () => (none ? needOne() : pick('volcano')) },
       { icon: '🌊', label: 'Deep Sea', locked: none, onTap: () => (none ? needOne() : pick('deep')) },
       { icon: '🤖', label: 'Robots', locked: none, onTap: () => (none ? needOne() : pick('robots')) },
+      { icon: '🐉', label: 'Dragons', locked: none, onTap: () => (none ? needOne() : pick('dragons')) },
       { icon: '⭐', label: 'Stars', locked: none, onTap: () => (none ? needOne() : pick('stars')) },
       { icon: '💃', label: 'Dance', locked: none, onTap: () => (none ? needOne() : pick('dance')) },
       { icon: '🔮', label: 'Magic', locked: none, onTap: () => (none ? needOne() : pick('magic')) },
@@ -183,6 +232,12 @@ export function ranch(ctx: Ctx, opts: { arrival?: OwnedUnicorn; backdrop?: boole
         fx.rainbowRings(new THREE.Vector3(0, 0.2, 2), 6);
       }, 1800);
       void say(`${newcomer.data.name} is home! Welcome to the ranch, ${newcomer.data.name}!`);
+    } else if (dragonHome) {
+      sfx.fanfare();
+      sfx.chirp();
+      const home = flyers[flyers.length - 1];
+      if (home) home.loop = 0;
+      void say(`${dragonHome} the dragon is home! Tap ${dragonHome} to see a loop the loop!`);
     } else if (feedIsNew) {
       void say('Your unicorns are hungry! Tap the apple to feed them!');
     } else if (Math.random() < 0.5) {

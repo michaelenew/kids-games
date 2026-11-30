@@ -63,9 +63,10 @@ export function makeChainProblem(rng: Rng): ChainProblem {
   }
 }
 
-/** The times tables the timed drill mixes in, by how far he has got: 2s, 5s and 10s from the starship, 3s and 4s after Proxima. */
+/** The times tables the timed drill mixes in, by how far he has got: 2s, 5s and 10s from the starship, 3s and 4s after Proxima, 6s to 9s after TRAPPIST-1. */
 export function drillTables(levelsDone: string[]): number[] {
   if (!levelsDone.includes('space-launch')) return [];
+  if (levelsDone.includes('trap-walker')) return [2, 5, 10, 3, 4, 6, 7, 8, 9];
   return levelsDone.includes('prox-gate') ? [2, 5, 10, 3, 4] : [2, 5, 10];
 }
 

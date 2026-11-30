@@ -209,6 +209,9 @@ function elapsedScreen(scene: Phaser.Scene, j: ElapsedJob, o: JobOptions) {
   const xOf = (t: number) => x0 + ((t - j.start) / dur) * w;
   const g = f.add(scene.add.graphics());
   g.lineStyle(4, 0xffffff, 1).lineBetween(x0 - 16, y, x0 + w + 16, y);
+  // A small tick every 5 minutes, to count along.
+  g.lineStyle(2, 0xffffff, 0.7);
+  for (let t = Math.ceil(j.start / 5) * 5; t <= j.end; t += 5) g.lineBetween(xOf(t), y - 8, xOf(t), y + 8);
   const mark = (t: number, label: string, color: string) => {
     g.lineStyle(4, Phaser.Display.Color.HexStringToColor(color).color, 1).lineBetween(xOf(t), y - 16, xOf(t), y + 16);
     return f.add(text(scene, xOf(t), y + 36, label, 22, color));
@@ -330,8 +333,8 @@ function times10Screen(scene: Phaser.Scene, j: Times10Job, o: JobOptions) {
     if (drawn) return;
     drawn = true;
     // `a` rows, each with `tens` rods of ten cells.
-    const rowH = Math.min(30, (f.work.h - 150) / j.a);
-    const rodW = Math.min(46, (f.work.w - 90) / j.tens - 6);
+    const rowH = Math.min(46, (f.work.h - 150) / j.a);
+    const rodW = Math.min(74, (f.work.w - 110) / j.tens - 6);
     const x0 = cx - (j.tens * (rodW + 6)) / 2 - 20;
     const g = f.add(scene.add.graphics());
     for (let r = 0; r < j.a; r++) {
@@ -342,15 +345,16 @@ function times10Screen(scene: Phaser.Scene, j: Times10Job, o: JobOptions) {
         g.lineStyle(1, 0x0b1022, 0.8);
         for (let k = 1; k < 10; k++) g.lineBetween(x + (k * rodW) / 10, y, x + (k * rodW) / 10, y + rowH - 8);
       }
-      f.add(scene.add.text(x0 + j.tens * (rodW + 6) + 6, y + (rowH - 8) / 2, String((r + 1) * j.tens * 10), { fontFamily: 'Arial', fontSize: '18px', fontStyle: 'bold', color: '#ffd166' }).setOrigin(0, 0.5));
+      f.add(scene.add.text(x0 + j.tens * (rodW + 6) + 6, y + (rowH - 8) / 2, String((r + 1) * j.tens * 10), { fontFamily: 'Arial', fontSize: '20px', fontStyle: 'bold', color: '#ffd166' }).setOrigin(0, 0.5));
     }
-    f.add(text(scene, cx, f.work.top + f.work.h - 26, `each rod is 10   ·   ${j.a} rows of ${j.tens} rods`, 18, '#9ad1ff'));
+    f.add(text(scene, cx, f.work.top + f.work.h - 26, j.tens === 1 ? `each rod is 10   ·   ${j.a} rods` : `each rod is 10   ·   ${j.a} rows of ${j.tens} rods`, 18, '#9ad1ff'));
   };
   if (helped) rods();
-  const trick = `${j.a} × ${j.tens} = ${j.a * j.tens}, so ${j.a} × ${j.tens} TENS = ${j.a * j.tens} tens = ${product}.`;
+  const trick = j.tens === 1 ? `${j.a} tens is ${product}: times ten puts a zero on the end.` : `${j.a} × ${j.tens} = ${j.a * j.tens}, so ${j.a} × ${j.tens} TENS = ${j.a * j.tens} tens = ${product}.`;
   o.say('TIMES TENS', j.missing
     ? `How many ${j.tens * 10}s make ${product}?`
-    : helped ? `${j.a} rows of ${j.tens} ten-rods. First think ${j.a} × ${j.tens}. That many TENS is…?` : `${j.a} groups of ${j.tens * 10}. How many in all?`);
+    : !helped ? `${j.a} groups of ${j.tens * 10}. How many in all?`
+      : j.tens === 1 ? `${j.a} ten-rods. Count by 10s. How many in all?` : `${j.a} rows of ${j.tens} ten-rods. First think ${j.a} × ${j.tens}. That many TENS is…?`);
   f.openPad((v) => {
     if (v === j.answer) {
       sfx.success();
@@ -389,7 +393,8 @@ function dial(scene: Phaser.Scene, f: Frame, j: MeasureJob, cx: number, cy: numb
     const big = v % every === 0;
     const r1 = r - (big ? 26 : v % (every / 2) === 0 ? 18 : 11);
     g.lineStyle(big ? 4 : 2, 0x1a1423, 1).lineBetween(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1, cx + Math.cos(a) * (r - 3), cy + Math.sin(a) * (r - 3));
-    if (big) f.add(text(scene, cx + Math.cos(a) * (r - 46), cy + Math.sin(a) * (r - 46), String(v), 17, '#1a1423'));
+    // The two ends sit on the base line: lift their labels clear of it.
+    if (big) f.add(text(scene, cx + Math.cos(a) * (r - 46), cy + Math.sin(a) * (r - 46) - (v === 0 || v === j.max ? 14 : 0), String(v), 17, '#1a1423'));
   }
   const a = Math.PI + (j.value / j.max) * Math.PI;
   g.lineStyle(6, 0xc1121f, 1).lineBetween(cx, cy, cx + Math.cos(a) * (r - 30), cy + Math.sin(a) * (r - 30));
@@ -446,11 +451,11 @@ function measureScreen(scene: Phaser.Scene, j: MeasureJob, o: JobOptions) {
   let tip = '';
   if (j.ask === 'scale') {
     dial(scene, f, j, cx, f.work.top + 300, Math.min(190, f.work.w / 2 - 20));
-    tip = `Each little mark is ${j.tick} grams. Find the last number the needle passed, then count on.`;
+    tip = `Each little mark is ${j.tick} grams.`;
     o.say('READ THE SCALE', o.help === 'guided' ? `How many grams does the star rock weigh? ${tip}` : 'How many grams does the star rock weigh?');
   } else if (j.ask === 'beaker') {
     beaker(scene, f, j, cx, f.work.top + 60, f.work.h - 130);
-    tip = `Each mark is ${j.tick} milliliters. Find the last number below the top of the coolant, then count on.`;
+    tip = `Each mark is ${j.tick} milliliters.`;
     o.say('READ THE BEAKER', o.help === 'guided' ? `How many milliliters of coolant are in the beaker? ${tip}` : 'How many milliliters of coolant are in the beaker?');
   } else {
     f.add(text(scene, cx, f.work.top + 150, j.text!, 24, '#ffffff', { wordWrap: { width: f.work.w - 40 }, lineSpacing: 6 }));
@@ -471,7 +476,7 @@ function measureScreen(scene: Phaser.Scene, j: MeasureJob, o: JobOptions) {
       end(scene, f, o, false, 'measure', 2000);
       return;
     }
-    o.say('LOOK CLOSELY', tip, '#ffd166');
+    o.say('LOOK CLOSELY', j.ask === 'story' ? tip : `${tip} Find the last number it passed, then count on.`, '#ffd166');
   }, 4);
 }
 

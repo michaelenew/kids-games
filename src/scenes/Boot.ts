@@ -4,6 +4,7 @@ import { plateTarget } from '../armor';
 import { DEV, DEV_PARAMS, GUEST, GUEST_BOT, GUEST_MISSION } from '../guest';
 import { BOT_ORDER, type BotId, type SaveData, botData, freshSave, persist, save } from '../state';
 import { MISSIONS, isSpecial } from '../three/missions';
+import { RIDES } from '../three/rides';
 import { REGIONS } from '../three/robot';
 
 export class BootScene extends Phaser.Scene {
@@ -48,7 +49,7 @@ export class BootScene extends Phaser.Scene {
       s.special = { done: 3, plays: 0, netDone: Number(DEV_PARAMS.get('net') ?? 3) };
       s.scrap = 500;
       const parts = Number(DEV_PARAMS.get('parts') ?? 5);
-      s.rides = { rover: parts, miner: parts, icesub: parts, hover: parts, shuttle: parts, rocket: parts, cruiser: parts };
+      s.rides = Object.fromEntries(Object.keys(RIDES).map((k) => [k, parts]));
       s.ship = 5;
       s.base = 8;
       const mark = Number(DEV_PARAMS.get('mark') ?? 3) as 0 | 1 | 2 | 3;

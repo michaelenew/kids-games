@@ -17,6 +17,7 @@ import { rampOf, save } from '../state';
 /** He has helped Perseverance and Ingenuity (a special mission), so some word problems are about them. */
 const metNasa = () => (save().special?.done ?? 0) > 0;
 import { writtenSubtractPanel } from './written';
+import { runGalaxyJob } from './galaxyJobs';
 
 /**
  * The screens for the vehicle bays' problems (see skills/jobs.ts). Each one
@@ -812,7 +813,7 @@ function tablesScreen(scene: Phaser.Scene, j: TableJob, o: JobOptions) {
   const f = frame(scene, o.area);
   const cx = f.work.left + f.work.w / 2;
   const product = j.groups * j.table;
-  const fact = j.missing ? `? × ${j.table} = ${product}` : `${j.groups} × ${j.table} = ?`;
+  const fact = j.divide ? `${product} ÷ ${j.table} = ?` : j.missing ? `? × ${j.table} = ${product}` : `${j.groups} × ${j.table} = ?`;
   f.add(text(scene, cx, f.work.top + 48, fact, 54, '#ffd166').setStroke('#000000', 6));
   let helped = o.help === 'guided';
   let misses = 0;
@@ -836,13 +837,13 @@ function tablesScreen(scene: Phaser.Scene, j: TableJob, o: JobOptions) {
   };
   if (helped) rows();
   const by = `Count by ${j.table}s`;
-  o.say(`THE ${j.table} TIMES TABLE`, j.missing
+  o.say(j.divide ? `DIVIDING BY ${j.table}` : `THE ${j.table} TIMES TABLE`, j.missing
     ? (helped ? `Rows of ${j.table}. ${by} until you reach ${product}. How many rows is that?` : `How many ${j.table}s make ${product}?`)
     : (helped ? `${j.groups} rows of ${j.table}. ${by}: the number at the end of each row is the count so far. How many in all?` : `${j.groups} rows of ${j.table}. How many in all?`));
   f.openPad((v) => {
     if (v === j.answer) {
       sfx.success();
-      o.say(`${j.groups} × ${j.table} = ${product} ✓`, `${j.groups} rows of ${j.table} make ${product}.`, GOOD);
+      o.say(j.divide ? `${product} ÷ ${j.table} = ${j.groups} ✓` : `${j.groups} × ${j.table} = ${product} ✓`, j.divide ? `${j.groups} rows of ${j.table} make ${product}. Check: ${j.groups} × ${j.table} = ${product}.` : `${j.groups} rows of ${j.table} make ${product}.`, GOOD);
       scene.time.delayedCall(1500, () => { f.destroy(); o.onDone(misses === 0, 'tables'); });
       return;
     }
@@ -901,6 +902,12 @@ export function runJob(scene: Phaser.Scene, kind: JobKind, o: JobOptions, rng: (
     subtractScreen(scene, o, rng);
     return;
   }
+  if (kind === 'galaxymix') {
+    // Everything from the road to the black hole, one at random, on his own.
+    const kinds = ['times69', 'divfacts', 'round', 'fraccmp', 'elapsed', 'times10', 'measure', 'shop'] as const;
+    runJob(scene, kinds[Math.floor(rng() * kinds.length)], { ...o, help: 'solo', level: Math.max(3, o.level) }, rng);
+    return;
+  }
   const j: Job = makeJob(kind, rng, o.level, metNasa());
   switch (j.kind) {
     case 'add3': return add3Screen(scene, j, o);
@@ -913,6 +920,7 @@ export function runJob(scene: Phaser.Scene, kind: JobKind, o: JobOptions, rng: (
     case 'calendar': return calendarScreen(scene, j, o);
     case 'shop': return shopScreen(scene, j, o);
     case 'tables': return tablesScreen(scene, j, o);
+    default: return runGalaxyJob(scene, j, o);
   }
 }
 

@@ -4,8 +4,10 @@ import { GadgetKit } from './gadgets';
 import { METAL, clamp01, coneGeo, cylGeo, glow, glowSprite, group, mesh, paint, rboxGeo, sphereGeo, torusGeo } from './kit';
 import type { Mech } from './mech';
 import { type Prop, ingenuity, perseverance } from './perseverance';
+import { NOVA_SPEC } from './props/nova';
 import { PIXEL_SPEC } from './props/pixel';
 import { VOYAGER_SPEC } from './props/voyager';
+import { WEBB_SPEC } from './props/webb';
 import { type Region, REGIONS } from './robot';
 
 /**
@@ -101,6 +103,8 @@ export const PROP_BOTS: Record<string, PropSpec> = {
 // The model-based robots from the galaxy and the internet (see three/props/).
 PROP_BOTS.voyager = VOYAGER_SPEC;
 PROP_BOTS.pixel = PIXEL_SPEC;
+PROP_BOTS.webb = WEBB_SPEC;
+PROP_BOTS.nova = NOVA_SPEC;
 
 /** Whether a robot is one of these (a model with add-ons). */
 export function isPropBot(kind: string | undefined): boolean {

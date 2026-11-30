@@ -11,7 +11,7 @@ const GUEST = VISITOR || DEV;
 export type GearId = 'armor' | 'blaster' | 'boots';
 export type Mark = 0 | 1 | 2 | 3;
 /** The robots he can build up: BOLT (his first), STRIKER (the fighter jet), TITAN (the construction robot), RHINO (the tank) and TRIDENT (the submarine). */
-export type BotId = 'bolt' | 'jet' | 'titan' | 'tank' | 'sub' | 'stealth' | 'astro' | 'rover' | 'heli' | 'voyager' | 'pixel';
+export type BotId = 'bolt' | 'jet' | 'titan' | 'tank' | 'sub' | 'stealth' | 'astro' | 'rover' | 'heli' | 'voyager' | 'pixel' | 'webb' | 'nova';
 
 /** One robot's upgrades and armor plates. */
 export interface BotData {
@@ -102,6 +102,8 @@ export interface SaveData {
   gadget?: GadgetId;
   /** A super gadget built for each robot's next mission (it breaks at the end of it). */
   gadgets?: Partial<Record<BotId, GadgetId>>;
+  /** The paint shop: a colour he picked for a robot (missing: its own colour). */
+  paint?: Partial<Record<BotId, number>>;
   /** Forced math between missions (see `pace` below). */
   pace?: { run: number; next: 'control' | 'recap' };
   skills: Record<string, SkillStat>;
@@ -533,10 +535,38 @@ export const BOTS: Record<BotId, BotSpec> = {
       boots: { title: 'Speed Chips', skill: 'Adding & subtracting', perks: ['No speed chips', 'One chip: dashes past some shots', 'Two chips: dashes past more', 'Three chips: dashes past lots of shots'] },
     },
   },
+  // WEBB, Sprocket's own copy of the real James Webb Space Telescope (gold mirror and all): joins at the Orion Nebula.
+  webb: {
+    name: 'WEBB', color: 0xf4c430, nameColor: '#ffe28a', joinsAt: 'orion-webb',
+    damage: [3, 4, 6, 8], cooldown: [0.2, 0.17, 0.14, 0.09], dodge: [0.06, 0.14, 0.24, 0.34], vehicle: '',
+    tab: { icon: '🔭', fill: 0x5a4a1f, edge: 0xffe28a, card: 0xf4c430 },
+    gear: {
+      armor: { title: 'Sun Shield Armor', skill: 'Place value', perks: ['No armor panels', 'Armor panels', 'Steel-framed panels', 'Gold-trimmed panels + spikes'] },
+      blaster: {
+        title: 'Mirror Laser', skill: 'Measuring',
+        perks: ['Little laser, damage 3', 'Long laser, damage 4', 'Ringed laser, damage 6', 'Gold mega laser, damage 8'],
+      },
+      boots: { title: 'Thrusters', skill: 'Adding & subtracting', perks: ['No thrusters', 'One thruster: dashes past some shots', 'Twin thrusters: dashes past more', 'Triple thrusters: dashes past lots of shots'] },
+    },
+  },
+  // NOVA, a robot with a little star for a heart, that folds into a blazing comet: joins at the Pillars of Creation, where stars are born.
+  nova: {
+    name: 'NOVA', color: 0xff7a2e, nameColor: '#ffb36b', joinsAt: 'pillar-eagle',
+    damage: [4, 5, 7, 9], cooldown: [0.18, 0.16, 0.13, 0.085], dodge: [0.08, 0.16, 0.26, 0.36], vehicle: 'COMET',
+    tab: { icon: '🌟', fill: 0x7a2a0a, edge: 0xffb36b, card: 0xff7a2e },
+    gear: {
+      armor: { title: 'Star Armor', skill: 'Place value', perks: ['No armor plates', 'Armor plates', 'Steel-framed plates', 'Gold-trimmed plates + spikes'] },
+      blaster: {
+        title: 'Flare Blaster', skill: 'Measuring',
+        perks: ['Little flare, damage 4', 'Long flare, damage 5', 'Ringed flare, damage 7', 'Gold mega flare, damage 9'],
+      },
+      boots: { title: 'Comet Jets', skill: 'Adding & subtracting', perks: ['No jets', 'One jet: dashes past some shots', 'Twin jets: dashes past more', 'Triple jets: dashes past lots of shots'] },
+    },
+  },
 };
 
 /** Robots in the order they join. */
-export const BOT_ORDER: BotId[] = ['bolt', 'jet', 'titan', 'tank', 'sub', 'stealth', 'astro', 'rover', 'heli', 'voyager', 'pixel'];
+export const BOT_ORDER: BotId[] = ['bolt', 'jet', 'titan', 'tank', 'sub', 'stealth', 'astro', 'rover', 'heli', 'voyager', 'pixel', 'webb', 'nova'];
 
 /** STRIKER's paint. */
 export const JET_COLOR = BOTS.jet.color;
@@ -583,7 +613,23 @@ export function activeBot(s: SaveData = save()): BotId {
 
 /** Each robot's paint. */
 export function botColor(bot: BotId, s: SaveData = save()): number {
-  return bot === 'bolt' ? s.color : BOTS[bot].color;
+  return s.paint?.[bot] ?? (bot === 'bolt' ? s.color : BOTS[bot].color);
+}
+
+/** The paint shop's colours (a toy: it opens once the Mothership is beaten). */
+export const PAINTS = [0xe63946, 0xff8c1a, 0xffd60a, 0x38b000, 0x06d6a0, 0x35e0ff, 0x1f6fff, 0x7a3cff, 0xff4fd8, 0xf2f4f8, 0x2b2d42];
+
+export function paintShopOpen(s: SaveData = save()): boolean {
+  return s.levelsDone.includes('kuiper-home');
+}
+
+/** Paint a robot the next colour along (after the last one, back to its own). */
+export function nextPaint(bot: BotId, s: SaveData = save()): void {
+  const i = PAINTS.indexOf(s.paint?.[bot] ?? -1);
+  s.paint = { ...(s.paint ?? {}) };
+  if (i === PAINTS.length - 1) delete s.paint[bot];
+  else s.paint[bot] = PAINTS[i + 1];
+  persist();
 }
 
 export function setActiveBot(bot: BotId, s: SaveData = save()): void {
@@ -651,6 +697,8 @@ const GADGET_NAMES: Record<BotId, Record<GadgetId, string>> = {
   heli: { mega: 'Mega Laser', shield: 'Bubble Shield', drones: 'Mini Copters', hyper: 'Turbo Rotors' },
   voyager: { mega: 'Mega Dish Laser', shield: 'Gold Shield', drones: 'Mini Probes', hyper: 'Warp Thrusters' },
   pixel: { mega: 'Mega Byte Cannon', shield: 'Firewall Shield', drones: 'Bit Buddies', hyper: 'Turbo Chips' },
+  webb: { mega: 'Mega Mirror Laser', shield: 'Sun Shield', drones: 'Mini Telescopes', hyper: 'Warp Thrusters' },
+  nova: { mega: 'Supernova Cannon', shield: 'Star Shield', drones: 'Baby Stars', hyper: 'Comet Tail' },
 };
 
 /** A gadget as a robot calls it. BOLT, TITAN and RHINO dash aside where the jet does rainbow rolls. */
@@ -667,7 +715,7 @@ export function superLabUnlocked(bot: BotId = 'jet', s: SaveData = save()): bool
   if (fullyUpgraded(bot, s)) return true;
   if (bot === 'jet') return s.levelsDone.includes('amz-landing');
   // TRIDENT and PHANTOM join after the Counterattack: their labs open when they do.
-  if (bot === 'sub' || bot === 'stealth' || bot === 'astro' || bot === 'voyager' || bot === 'pixel') return true;
+  if (bot === 'sub' || bot === 'stealth' || bot === 'astro' || bot === 'voyager' || bot === 'pixel' || bot === 'webb' || bot === 'nova') return true;
   return s.levelsDone.includes('arc-core');
 }
 

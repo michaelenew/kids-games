@@ -138,7 +138,9 @@ export class VehicleBay extends Phaser.Scene {
     const kind = part.jobs[this.jobIndex];
     this.pips.forEach((p, i) => p.setFillStyle(i < this.jobIndex ? 0x06d6a0 : i === this.jobIndex ? 0xffd166 : 0x3d4458));
     const once = kind === 'ruler8' || kind === 'fracdiff';
-    let help: Help = kind === 'mixed' ? 'solo'
+    // A times table that's new at this part (the 8s, the 9s) is walked through the first time, whatever the part's level.
+    const newTable = (kind === 'times6' || kind === 'times7' || kind === 'times8' || kind === 'times9') && guideCount(`job-${kind}`) < 1;
+    let help: Help = kind === 'mixed' ? 'solo' : newTable ? 'guided'
       : once ? (guideCount(`job-${kind}`) < 1 ? 'guided' : 'solo')
         : part.level >= 3 ? 'solo' : guideCount(`job-${kind}`) < 2 ? 'guided' : 'solo';
     let level = part.level;

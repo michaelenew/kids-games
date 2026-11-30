@@ -638,9 +638,9 @@ describe('solvable: vehicle bays', () => {
         expect(part.jobs.length).toBeGreaterThan(0);
         for (const kind of part.jobs) {
           // 'mixed' and 'subtract' are made on the screen itself (from the old ideas and the ramp).
-          if (kind === 'mixed' || kind === 'subtract') continue;
+          if (kind === 'mixed' || kind === 'subtract' || kind === 'galaxymix') continue;
           // The times-table kinds all make a 'tables' job, from their own tables.
-          for (let i = 0; i < 20; i++) expect(makeJob(kind, rng, part.level).kind).toBe(kind in TABLES ? 'tables' : kind);
+          for (let i = 0; i < 20; i++) expect(makeJob(kind, rng, part.level).kind).toBe(kind in TABLES || kind === 'divfacts' ? 'tables' : kind);
         }
       }
     }

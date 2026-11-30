@@ -88,7 +88,7 @@ export const NASA_REGION_NAMES: Record<Region, string> = {
 export function regionName(r: Region, bot: BotId): string {
   const names = {
     bolt: REGION_NAMES, jet: JET_REGION_NAMES, titan: TITAN_REGION_NAMES, tank: TANK_REGION_NAMES, sub: SUB_REGION_NAMES, stealth: STEALTH_REGION_NAMES, astro: ASTRO_REGION_NAMES,
-    rover: NASA_REGION_NAMES, heli: NASA_REGION_NAMES, voyager: NASA_REGION_NAMES, pixel: NASA_REGION_NAMES,
+    rover: NASA_REGION_NAMES, heli: NASA_REGION_NAMES, voyager: NASA_REGION_NAMES, pixel: NASA_REGION_NAMES, webb: NASA_REGION_NAMES, nova: NASA_REGION_NAMES,
   };
   return names[bot][r];
 }

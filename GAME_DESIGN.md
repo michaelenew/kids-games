@@ -266,7 +266,7 @@ Keeping **skills** separate from **story** means a new chapter is mostly writing
 - **TRIDENT** (built): a sea-teal submarine robot with a glass dome helmet. Drops in for RHINO in the first ocean mission. Its armor is hull tiles shared into equal rows, which is where dividing lives.
 - **PHANTOM** (built): a violet stealth robot that cloaks (shots pass through it) and rides a hoverbike. Drops in for TRIDENT in the first volcano mission. Its armor is cloak cells, power bars cut into equal parts, which is where fractions live.
 - **ASTRO** (built): a white astronaut robot that turns into a starfighter. Lands on Titan in mission 71 (TITAN hands over to it) and fights the Titan set on foot. Review only: its benches use the regular forge.
-- **PERSEVERANCE, INGENUITY, VOYAGER and PIXEL** (built): models with add-ons on top. The first two come home from the calls from Mars, VOYAGER joins in mission 86, PIXEL after the first internet mission. Review only.
+- **PERSEVERANCE, INGENUITY, VOYAGER, PIXEL, WEBB and NOVA** (built): models with add-ons on top. The first two come home from the calls from Mars, VOYAGER joins in mission 86, PIXEL after the first internet mission, WEBB in mission 96 and NOVA in mission 111. Review only.
 - **Solar-system vehicles:** RHINO's Mars rover, TITAN's mining ship and lake hovercraft, TRIDENT's ice sub, PHANTOM's stealth shuttle and BOLT's rocket fighter. Any robot can ride them; each is built a part at a time in its vehicle bay.
 
 ### How the solar system is planned
@@ -306,8 +306,16 @@ The packet is done, so the galaxy run is the 3rd-grade year itself. Same shape a
 |------|---------|-----------|
 | Proxima Centauri (86–90) | STRIKER's star cruiser | Loose ends: shopping lists (money with a fixed purse), ×3 and ×4, subtraction on his own |
 | Inside the Internet (special missions) | on foot | Programming: commands, turns, repeat (the Code Room) |
+| TRAPPIST-1 (91–95) | ASTRO's planet hopper | ×6, ×7, ×8, ×9; division facts |
+| Orion Nebula (96–100) | VOYAGER's star clipper | Rounding to the nearest 10 and 100 |
+| The Pleiades (101–105) | PIXEL's block cruiser | Comparing fractions; equal fractions |
+| Crab Nebula (106–110) | WEBB's mirror ship | Elapsed time |
+| Pillars of Creation (111–115) | RHINO's star tank | Multiplying by tens |
+| Sagittarius A* (116–120) | The flagship (everyone's) | Weight and volume; everything from the road mixed |
 
-Still to come on the way to Sagittarius A*: the 6 to 9 times tables and the matching division facts, rounding to the nearest 10 and 100, comparing fractions and equal fractions, elapsed time, multiplying by tens, and weight and volume.
+Each bay also brings back the sets before it (a job or two per part), so nothing is met once and dropped.
+
+Not yet in: reading a scale in kilograms or a jug in liters (those units only come up in choosing a unit and in word problems), area of shapes made of two rectangles, multiplying and dividing in word problems with the bigger tables, and telling time to the minute on a clock face in the elapsed-time problems. The story ends at mission 120 with a door left open (Andromeda).
 
 ### Requests for later (his ideas)
 

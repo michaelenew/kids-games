@@ -1051,7 +1051,9 @@ function shieldMat(anim: Anim) {
         float sparkle = pow(0.5 + 0.5 * sin(time * 3.0 + floor(p.x) * 7.1 + floor(p.y) * 3.3), 20.0);
         float edge = smoothstep(0.0, 0.08, vUv.x) * smoothstep(1.0, 0.92, vUv.x) * smoothstep(1.0, 0.8, vUv.y);
         float base = 1.0 + 1.2 * smoothstep(0.1, 0.0, vUv.y);
-        float outer = fres * 0.22 + line * (0.03 + band * 0.16 + fres * 0.14 + sparkle * 0.2) + band * 0.02;
+        // Looked at face-on (in a mission the camera is outside the dome, looking through it at the
+        // way ahead) it is nearly clear; the hex lines and glow gather at the rim where it curves away.
+        float outer = fres * 0.22 + line * (0.004 + band * 0.03 + fres * 0.16 + sparkle * 0.03) + band * 0.004;
         float inner = line * (0.002 + band * 0.016 + sparkle * 0.03) + fres * 0.01;
         float alpha = mix(inner, outer, inside) * edge * base;
         gl_FragColor = vec4(color * 1.6, clamp(alpha, 0.0, 1.0));

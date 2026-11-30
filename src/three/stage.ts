@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { save } from '../state';
@@ -24,6 +25,25 @@ export type Quality = 'high' | 'med' | 'low';
 
 export const px2w = (px: number) => px / UNIT;
 export const py2w = (py: number) => -py / UNIT;
+
+/** See where it's used: keeps infinities and NaNs out of the bloom. */
+const SANITIZE = {
+  uniforms: { tDiffuse: { value: null } },
+  vertexShader: /* glsl */ `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }`,
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tDiffuse;
+    varying vec2 vUv;
+    void main() {
+      vec4 c = texture2D(tDiffuse, vUv);
+      if (any(isnan(c)) || any(isinf(c))) c = vec4(0.0, 0.0, 0.0, 1.0);
+      gl_FragColor = clamp(c, vec4(0.0), vec4(64.0));
+    }`,
+};
 
 export class Stage {
   readonly renderer: THREE.WebGLRenderer;
@@ -95,6 +115,10 @@ export class Stage {
     if (this.quality !== 'low') {
       const composer = new EffectComposer(this.renderer);
       composer.addPass(new RenderPass(this.scene, this.camera));
+      // A pixel brighter than the half-float buffer can hold becomes infinity (or a shader
+      // slip makes NaN), and the bloom then smears it into a big black rectangle. Clamp the
+      // brightest pixels and blank out broken ones before the bloom sees them.
+      composer.addPass(new ShaderPass(SANITIZE));
       const res = new THREE.Vector2(this.cssW, this.cssH).multiplyScalar(this.quality === 'high' ? 0.5 : 0.35);
       this.bloom = new UnrealBloomPass(res, 0.5, 0.4, 0.92);
       composer.addPass(this.bloom);

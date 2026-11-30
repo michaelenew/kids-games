@@ -102,6 +102,8 @@ export interface SaveData {
   gadget?: GadgetId;
   /** A super gadget built for each robot's next mission (it breaks at the end of it). */
   gadgets?: Partial<Record<BotId, GadgetId>>;
+  /** The paint shop: a colour he picked for a robot (missing: its own colour). */
+  paint?: Partial<Record<BotId, number>>;
   /** Forced math between missions (see `pace` below). */
   pace?: { run: number; next: 'control' | 'recap' };
   skills: Record<string, SkillStat>;
@@ -611,7 +613,23 @@ export function activeBot(s: SaveData = save()): BotId {
 
 /** Each robot's paint. */
 export function botColor(bot: BotId, s: SaveData = save()): number {
-  return bot === 'bolt' ? s.color : BOTS[bot].color;
+  return s.paint?.[bot] ?? (bot === 'bolt' ? s.color : BOTS[bot].color);
+}
+
+/** The paint shop's colours (a toy: it opens once the Mothership is beaten). */
+export const PAINTS = [0xe63946, 0xff8c1a, 0xffd60a, 0x38b000, 0x06d6a0, 0x35e0ff, 0x1f6fff, 0x7a3cff, 0xff4fd8, 0xf2f4f8, 0x2b2d42];
+
+export function paintShopOpen(s: SaveData = save()): boolean {
+  return s.levelsDone.includes('kuiper-home');
+}
+
+/** Paint a robot the next colour along (after the last one, back to its own). */
+export function nextPaint(bot: BotId, s: SaveData = save()): void {
+  const i = PAINTS.indexOf(s.paint?.[bot] ?? -1);
+  s.paint = { ...(s.paint ?? {}) };
+  if (i === PAINTS.length - 1) delete s.paint[bot];
+  else s.paint[bot] = PAINTS[i + 1];
+  persist();
 }
 
 export function setActiveBot(bot: BotId, s: SaveData = save()): void {

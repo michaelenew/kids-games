@@ -4,7 +4,7 @@ import { LEVELS } from '../levels';
 import {
   BLASTER_DAMAGE, BOTS, BUILD_COST, type BotId, type GearId, activeBot, botData, botName,
   botsUnlocked, endPreview, gearInfo, alertQueue, hasSeen, inPreview, markSeen, persist, resetSave, save, setActiveBot,
-  paperStep, rampOf, specialOffer, startPreview, takeFreshAlert,
+  nextPaint, paintShopOpen, paperStep, rampOf, specialOffer, startPreview, takeFreshAlert,
   setTotal,
 } from '../state';
 import { forgeScene, lookFromSave, totalHp, totalMax } from '../armor';
@@ -147,6 +147,15 @@ export class GarageScene extends Phaser.Scene {
         tf.label.setText(label());
         show.sparkle(0);
       }, { fill: 0x7b2cbf, edge: 0xd0a7ff, size: 28 });
+    }
+
+    // The paint shop (a toy): each tap sprays the robot the next colour.
+    if (paintShopOpen(s)) {
+      button(this, 92, 660, 130, 70, '🎨 PAINT', () => {
+        nextPaint(bot);
+        // A fresh robot in the new colour (not every model repaints in place).
+        this.scene.restart();
+      }, { fill: 0x3d4458, edge: 0xffb3e6, size: 20 });
     }
 
     scrapBadge(this, W - 180, 50, s.scrap);

@@ -1,4 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { BAYS, bayFor, bayPartsNeeded } from '../src/skills/bays';
+import { drillTables } from '../src/skills/facts';
+import { TABLES, divJob, makeJob } from '../src/skills/jobs';
+import { BOT_ORDER, PAINTS, botColor, botUnlocked, botsUnlocked, freshSave, nextPaint, paintShopOpen } from '../src/state';
+import { PROP_BOTS } from '../src/three/nasa';
+import { MISSIONS, alertBots, isIntroMission } from '../src/three/missions';
+import { RIDES } from '../src/three/rides';
+import { WORLDS } from '../src/three/worlds';
 import { clockDigits, clockText, elapsedJob, fracCmpJob, measureAnswer, measureJob, roundJob, times10Job } from '../src/skills/galaxy';
 
 function rng(seed: number) {
@@ -121,5 +129,152 @@ describe('solvable: weight and volume', () => {
         if (level === 1) expect(j.ask).toBe('scale');
       }
     }
+  });
+});
+
+// ---- The road itself: missions 91 to 120 ---------------------------------------------------------
+
+describe('the road to the black hole (91 to 120)', () => {
+  const road = MISSIONS.slice(90);
+
+  it('120 missions in all: six more sets of five, numbered in order, each ending with a boss', () => {
+    expect(MISSIONS).toHaveLength(120);
+    expect(new Set(MISSIONS.map((m) => m.id)).size).toBe(120);
+    expect(new Set(MISSIONS.map((m) => m.seed)).size).toBe(120);
+    road.forEach((m, i) => expect(m.title.startsWith(`Invasion ${91 + i}: `)).toBe(true));
+    const sets = ['trappist', 'orion', 'pleiades', 'crab', 'pillars', 'sgra'];
+    sets.forEach((env, k) => {
+      const five = road.slice(k * 5, k * 5 + 5);
+      for (const m of five) {
+        expect(m.env).toBe(env);
+        expect(WORLDS[env as keyof typeof WORLDS]).toBeDefined();
+        expect(m.ride && RIDES[m.ride]).toBeTruthy();
+        expect(m.pick).toBe(true);
+        expect(alertBots(m.id)).toBe('any');
+      }
+      expect(new Set(five.map((m) => m.ride)).size).toBe(1);
+      expect(five[4].steps.some((st) => st.kind === 'boss')).toBe(true);
+      expect(five.slice(0, 4).some((m) => m.steps.some((st) => st.kind === 'boss'))).toBe(false);
+      // The first mission of each new place can't be lost the first time.
+      expect(isIntroMission(five[0].id)).toBe(true);
+    });
+    expect(MISSIONS[119].id).toBe('core-engine');
+  });
+
+  it('every set has a bay: it opens when the set before is won, and each mission waits for one more part', () => {
+    const ids = ['proxima', 'trappist', 'orion', 'pleiades', 'crab', 'pillars', 'core'];
+    const bays = ids.map((id) => BAYS.find((b) => b.id === id)!);
+    bays.forEach((bay, k) => {
+      expect(bay.parts).toHaveLength(5);
+      expect(bay.intros).toHaveLength(5);
+      expect(bay.missions).toEqual(MISSIONS.slice(85 + k * 5, 90 + k * 5).map((m) => m.id));
+      expect(bay.after).toBe(MISSIONS[84 + k * 5].id);
+      expect(MISSIONS.find((m) => m.id === bay.missions[0])!.ride).toBe(bay.ride);
+      bay.missions.forEach((id, i) => expect(bayPartsNeeded(id)).toBe(i + 1));
+    });
+    expect(new Set(BAYS.map((b) => b.ride)).size).toBe(BAYS.length);
+    expect(bayFor('core-engine')?.id).toBe('core');
+  });
+
+  it('each set leads with its own new idea, and brings back the sets before it', () => {
+    const lead: Record<string, string[]> = {
+      trappist: ['times6', 'times7', 'times8', 'times9', 'times69', 'divfacts'], orion: ['round'], pleiades: ['fraccmp'], crab: ['elapsed'], pillars: ['times10'], core: ['measure', 'galaxymix'],
+    };
+    for (const [id, kinds] of Object.entries(lead)) {
+      const bay = BAYS.find((b) => b.id === id)!;
+      for (const part of bay.parts) {
+        expect(kinds).toContain(part.jobs[0]);
+        expect(part.jobs.filter((k) => kinds.includes(k)).length).toBeGreaterThanOrEqual(2);
+      }
+      expect(bay.parts.map((p) => p.level)).toEqual([1, 2, 3, 4, 5]);
+    }
+    // After TRAPPIST-1, something from an earlier set in at least three of the five parts.
+    for (const id of ['orion', 'pleiades', 'crab', 'pillars']) {
+      const bay = BAYS.find((b) => b.id === id)!;
+      expect(bay.parts.filter((p) => p.jobs.some((k) => !lead[id].includes(k))).length).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('WEBB joins at Orion and NOVA at the Pillars; every robot of that kind has a model', () => {
+    const s = freshSave();
+    expect(botUnlocked('webb', s) || botUnlocked('nova', s)).toBe(false);
+    s.levelsDone.push('orion-webb');
+    expect(botsUnlocked(s)).toContain('webb');
+    s.levelsDone.push('pillar-eagle');
+    expect(botsUnlocked(s)[0]).toBe('nova');
+    for (const b of ['voyager', 'pixel', 'webb', 'nova']) {
+      expect(BOT_ORDER).toContain(b);
+      expect(PROP_BOTS[b]).toBeDefined();
+    }
+  });
+});
+
+describe('solvable: the 6 to 9 times tables and division facts', () => {
+  function rng(seed: number) {
+    return () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+  }
+
+  it('each table on its own starts small, then the whole table', () => {
+    const r = rng(13);
+    for (const [kind, table] of [['times6', 6], ['times7', 7], ['times8', 8], ['times9', 9]] as const) {
+      expect(TABLES[kind]).toEqual([table]);
+      for (let n = 0; n < 100; n++) {
+        const small = makeJob(kind, r, 1);
+        if (small.kind !== 'tables') throw new Error('not a table');
+        expect(small.table).toBe(table);
+        expect(small.groups).toBeLessThanOrEqual(5);
+        expect(small.missing).toBe(false);
+        const big = makeJob(kind, r, 4);
+        if (big.kind !== 'tables') throw new Error('not a table');
+        expect(big.table).toBe(table);
+        expect(big.answer).toBe(big.missing ? big.groups : big.groups * table);
+        expect(big.answer).toBeLessThanOrEqual(90);
+      }
+    }
+  });
+
+  it('division facts come out even and fit one or two keys', () => {
+    const r = rng(19);
+    for (let level = 1; level <= 5; level++) {
+      for (let n = 0; n < 200; n++) {
+        const j = divJob(r, level);
+        expect(j.divide).toBe(true);
+        expect(j.answer).toBe(j.groups);
+        expect((j.groups * j.table) % j.table).toBe(0);
+        expect(j.answer).toBeLessThanOrEqual(10);
+        if (level === 1) expect([2, 5, 10]).toContain(j.table);
+        if (level >= 4) expect(j.table).toBeGreaterThanOrEqual(6);
+      }
+    }
+  });
+
+  it('the timed drill picks up the 6s to 9s after TRAPPIST-1', () => {
+    expect(drillTables(['space-launch', 'prox-gate'])).not.toContain(7);
+    expect(drillTables(['space-launch', 'prox-gate', 'trap-walker'])).toEqual(expect.arrayContaining([6, 7, 8, 9, 3, 4, 2]));
+  });
+});
+
+describe('the paint shop', () => {
+  it('opens after the Mothership; each tap is the next colour, then back to the robot\'s own', () => {
+    const s = freshSave();
+    expect(paintShopOpen(s)).toBe(false);
+    s.levelsDone.push('kuiper-home');
+    expect(paintShopOpen(s)).toBe(true);
+    const own = botColor('titan', s);
+    const seen: number[] = [];
+    for (let i = 0; i < PAINTS.length; i++) {
+      nextPaint('titan', s);
+      seen.push(botColor('titan', s));
+    }
+    expect(seen).toEqual(PAINTS);
+    nextPaint('titan', s);
+    expect(botColor('titan', s)).toBe(own);
+    // BOLT's own colour is the one he picked at the start.
+    nextPaint('bolt', s);
+    expect(botColor('bolt', s)).toBe(PAINTS[0]);
+    expect(s.color).not.toBe(PAINTS[0]);
   });
 });

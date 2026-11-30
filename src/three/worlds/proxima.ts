@@ -287,7 +287,7 @@ function nightLightsTexture() {
     g.fillRect(0, 0, 1024, 512);
     g.globalCompositeOperation = 'lighter';
     const hubs: [number, number][] = [];
-    for (let k = 0; k < 22; k++) hubs.push([rnd() * 1024, 110 + rnd() * 290]);
+    for (let k = 0; k < 44; k++) hubs.push([rnd() * 1024, 90 + rnd() * 330]);
     g.lineWidth = 1;
     hubs.forEach(([x, y], k) => {
       const [nx, ny] = hubs[(k + 1) % hubs.length];
@@ -612,7 +612,7 @@ const PLANET_FRAG = `
     c += vec3(1.0, 0.25, 0.1) * fres * day * 0.9 + vec3(0.03, 0.05, 0.10) * fres;
     vec3 l = texture2D(lights, vUv).rgb;
     float tw = 0.75 + 0.25 * sin(time * 2.0 + vUv.x * 300.0 + vUv.y * 170.0);
-    c += l * (1.0 - smoothstep(-0.36, -0.12, d)) * 3.0 * tw;
+    c += l * (1.0 - smoothstep(-0.36, -0.12, d)) * 2.0 * tw;
     gl_FragColor = vec4(c, 1.0);`;
 
 /** A planet with no star: almost black, a faint blue edge of air, and dim green-blue aurora rings at its poles. */

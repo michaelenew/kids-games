@@ -453,7 +453,8 @@ export const PIXEL_SPEC: PropSpec = {
   rig: (prop) => (prop.userData.rig as THREE.Object3D | undefined) ?? prop,
   hover: true,
   laser: 0xff3fc8,
-  scale: 1, lift: 0.2, size: 3.3, aimY: 1.2,
+  // (Built a little big, then scaled: its head must not hide the road ahead in a mission.)
+  scale: 0.8, lift: 0.2, size: 2.7, aimY: 1.0,
   plates: {
     chest: [0, 4 * C, CHEST_Z, 0, 2.8 * C, 1.8 * C],
     armL: [ARM_X, 4 * C, 0, Math.PI / 2, 1.9 * C, 2.1 * C],
@@ -461,6 +462,6 @@ export const PIXEL_SPEC: PropSpec = {
     legL: [LEG_X, 1 * C, 0, Math.PI / 2, 1.8 * C, 1.7 * C],
     legR: [-LEG_X, 1 * C, 0, -Math.PI / 2, 1.8 * C, 1.7 * C],
   },
-  muzzle: MUZZLE, gun: 0.5,
-  boost: BOOST, field: [0, 1.3, 0, 2.5, 3.2, 2.1], droneY: 3.1, shoulder: SHOULDER, back: BACK, gadget: 0.7,
+  muzzle: MUZZLE, gun: 0.55,
+  boost: BOOST, field: [0, 1.3, 0, 2.5, 3.2, 2.1], droneY: 3.1, shoulder: SHOULDER, back: BACK, gadget: 0.8,
 };

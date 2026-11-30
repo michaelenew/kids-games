@@ -857,7 +857,7 @@ export function build(path: THREE.Curve<THREE.Vector3>, opts: CityOptions): City
 
   // ---- The floor: a neon grid out to the horizon ----
   {
-    const floorMat = disposable(new THREE.MeshStandardMaterial({ color: 0x050816, roughness: 0.8, metalness: 0.1 }));
+    const floorMat = disposable(new THREE.MeshLambertMaterial({ color: 0x050816 }));
     const gridA = new THREE.Color(kind === 'core' ? BLUE : CYAN).multiplyScalar(kind === 'core' ? 1.2 : 0.8);
     const gridB = new THREE.Color(kind === 'packets' ? MAGENTA : kind === 'core' ? 0x2ad0ff : BLUE);
     // The core: the grid turns green, in patches, toward the end.
@@ -884,7 +884,7 @@ export function build(path: THREE.Curve<THREE.Vector3>, opts: CityOptions): City
             vec2 d = abs(fract(gp - 0.5) - 0.5) / max(fw, vec2(1e-5));
             float l = 1.0 - min(min(d.x, d.y) / px, 1.0);
             float far = max(fw.x, fw.y);
-            return mix(l, 0.16, smoothstep(0.2, 0.75, far));
+            return mix(l, 0.06, smoothstep(0.2, 0.75, far));
           }`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           {
@@ -910,9 +910,7 @@ export function build(path: THREE.Curve<THREE.Vector3>, opts: CityOptions): City
             float bad = step(rhash(cell), s * (0.6 + 0.4 * sin(gTime * 0.8 + rhash(cell + 4.0) * 6.28)));
             gc = mix(gc, vec3(0.36, 1.0, 0.48) * 0.9, bad);
             totalEmissiveRadiance += gc * (fine * 0.55 + big * 0.6 + halo) + (gc + 0.4) * pulse * 1.3;
-          }`)
-        // Only a little of the studio reflections (it's a dark, glassy floor).
-        .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\nradiance *= 0.1;\niblIrradiance *= 0.3;');
+          }`);
     };
     floorMat.customProgramCacheKey = () => 'cyberFloor';
     const floor = new THREE.Mesh(cg('cyberFloor', () => new THREE.PlaneGeometry(2600, 2600).rotateX(-Math.PI / 2)), floorMat);
@@ -926,7 +924,7 @@ export function build(path: THREE.Curve<THREE.Vector3>, opts: CityOptions): City
   const slides: { t: THREE.Texture; v: number }[] = [];
   {
     const tex = roadTexture();
-    const roadMat = disposable(new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.9, roughness: 0.4, metalness: 0.4 }));
+    const roadMat = disposable(new THREE.MeshLambertMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.9 }));
     const road = new THREE.Mesh(ribbon(ext, -8, 8, 0.03, segs, 16), roadMat);
     road.receiveShadow = true;
     root.add(road);
@@ -1053,7 +1051,7 @@ export function build(path: THREE.Curve<THREE.Vector3>, opts: CityOptions): City
     }
 
     const rackMat = disposable(new THREE.MeshStandardMaterial({
-      map: rackTexture(), emissiveMap: rackLightTexture(), emissive: 0xffffff, roughness: 0.5, metalness: 0.55,
+      map: rackTexture(), emissiveMap: rackLightTexture(), emissive: 0xffffff, roughness: 0.55, metalness: 0.4, envMapIntensity: 0.3,
     }));
     rackMat.onBeforeCompile = (sh) => {
       sh.uniforms.rackTime = uTime;
@@ -1625,7 +1623,7 @@ export function build(path: THREE.Curve<THREE.Vector3>, opts: CityOptions): City
     const tex = arenaTexture();
     const pad = new THREE.Mesh(
       cg('cyberArenaGeo', () => new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2)),
-      disposable(new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 1.2, roughness: 0.4, metalness: 0.4 })),
+      disposable(new THREE.MeshLambertMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 1.1 })),
     );
     pad.scale.set(PIT_R, 1, PIT_R);
     pad.position.set(PIT.x, 0.02, PIT.z);

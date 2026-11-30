@@ -20,10 +20,10 @@ import type { Prop } from '../perseverance';
  *     layer a little smaller and higher at the rim than the one below, the two
  *     tips turned up like a boat;
  *   - under the sunshield, the spacecraft bus with its solar panel trailing
- *     behind and the small dish antenna looking about underneath.
+ *     behind and the small dish antenna looking about under its front.
  *
- * Model space: +Z forward, +X its left. The dish hangs just below y = 0 (the
- * spec's `lift` floats it at waist height). The sunshield is 3 units long, so
+ * Model space: +Z forward, +X its left. The solar panel's end is just above
+ * y = 0 (the spec's `lift` floats it at waist height). The sunshield is 3 units long, so
  * about 0.14 units a metre (the mirror is half as big again as it should be).
  */
 
@@ -314,8 +314,8 @@ function craftPart() {
     }
     p.box('white', 0.1, 0.08, 0.12, 0.17, BUS_Y0 - 0.03, 0.14);
     p.cyl('lens', 0.03, 0.02, 0.17, BUS_Y0 - 0.03, 0.205, 'z', 8);
-    // The dish antenna's mount, under the bus.
-    p.cyl('grey', 0.03, 0.1, DISH.x, DISH.y + 0.05, DISH.z, 'y', 8);
+    // The dish antenna's mount, under the front pallet.
+    p.cyl('grey', 0.03, SH_Y - 0.05 - DISH.y, DISH.x, (DISH.y + SH_Y - 0.05) / 2, DISH.z, 'y', 8);
 
     // ---- The solar panel: five panels in a row, trailing back and down from the bus.
     {
@@ -344,9 +344,9 @@ function craftPart() {
 /** The telescope, in the mirror's own space: x across, y up the mirror, z out of it (it leans back as one). */
 function scopePart() {
   return part('webbScope', (p) => {
-    // ---- The 18 gold hexagons, each tipped to face the focus, thin dark gaps between; their black backs behind.
+    // ---- The 18 gold hexagons, each tipped to face the focus, thin gaps between; a black back on each, its gold edge showing round it.
     const hex = new THREE.CylinderGeometry(HEX_R * 0.9, HEX_R * 0.95, 0.03, 6).rotateY(Math.PI / 6);
-    const back = new THREE.CylinderGeometry(HEX_R * 0.99, HEX_R * 0.99, 0.035, 6).rotateY(Math.PI / 6);
+    const back = new THREE.CylinderGeometry(HEX_R * 0.8, HEX_R * 0.8, 0.035, 6).rotateY(Math.PI / 6);
     HEX_AT.forEach((c, i) => {
       const n = V(-2 * BOWL * c.x, -2 * BOWL * c.y, 1).normalize();
       _q.setFromUnitVectors(UP, n);
@@ -412,19 +412,19 @@ function scopePart() {
 }
 
 /** The dish antenna (pivot at its joint, looking along +Z). */
-const DISH = V(0, 0.07, 0.06);
+const DISH = V(0, 0.23, 0.44);
 function dishPart() {
   return part('webbDish', (p) => {
     const prof: THREE.Vector2[] = [];
     for (let i = 0; i <= 6; i++) {
-      const r = 0.012 + 0.15 * (i / 6);
-      prof.push(new THREE.Vector2(r, 0.05 + 0.3 * r * r * 6));
+      const r = 0.012 + 0.18 * (i / 6);
+      prof.push(new THREE.Vector2(r, 0.04 + 1.6 * r * r));
     }
     p.add('white', new THREE.LatheGeometry(prof, 20), 0, 0, 0, Math.PI / 2, 0, 0);
     p.add('foil', new THREE.LatheGeometry(prof, 20), 0, 0, -0.008, Math.PI / 2, 0, 0);
     p.add('grey', new THREE.SphereGeometry(0.04, 8, 6), 0, 0, 0);
-    p.cyl('grey', 0.012, 0.11, 0, 0, 0.1, 'z', 6);
-    p.cyl('silver', 0.028, 0.02, 0, 0, 0.16, 'z', 8);
+    p.cyl('grey', 0.012, 0.13, 0, 0, 0.1, 'z', 6);
+    p.cyl('silver', 0.03, 0.02, 0, 0, 0.17, 'z', 8);
   });
 }
 
@@ -456,7 +456,7 @@ export function webb(): Prop {
     craft.position.y = Math.sin(t * 0.9) * 0.05;
     craft.rotation.z = Math.sin(t * 0.6) * 0.02;
     craft.rotation.x = Math.sin(t * 0.47 + 1) * 0.02;
-    dish.rotation.x = 0.75 + Math.sin(t * 0.31 + 2) * 0.2;
+    dish.rotation.x = 0.3 + Math.sin(t * 0.31 + 2) * 0.18;
     dish.rotation.y = Math.sin(t * 0.4) * 0.5;
     if (glowTex) {
       const d = glowTex.image.data as Uint8Array;
@@ -502,7 +502,7 @@ export const WEBB_SPEC: PropSpec = {
   // The telescope drifts inside its prop; the add-ons ride along with it.
   rig: (prop) => prop.children[0],
   hover: true,
-  scale: 0.92, lift: 0.85, size: 2.75, aimY: MUZZLE.y * 0.92 + 0.85,
+  scale: 0.92, lift: 0.7, size: 2.75, aimY: MUZZLE.y * 0.92 + 0.7,
   // Round the sunshield's rim like the sides of a boat: the prow, then the front and back of each side.
   plates: {
     chest: rimPlate(5, 0, 0.4, 0.2),
@@ -515,6 +515,6 @@ export const WEBB_SPEC: PropSpec = {
   muzzle: [MUZZLE.x, MUZZLE.y, MUZZLE.z], gun: 0.42,
   // The boosters are on the rack behind the tower, over the back of the sunshield.
   boost: [0, 0.74, -0.56],
-  field: [0, 1.15, 0, 1.4, 1.3, 1.8], droneY: 2.55, shoulder: [-0.86, 1.0, -0.1], back: [0, 1.22, -0.62], gadget: 0.7,
+  field: [0, 1.15, 0, 1.4, 1.3, 1.8], droneY: 2.55, shoulder: [-0.95, 0.88, -0.05], back: [0, 1.22, -0.62], gadget: 0.7,
   laser: 0xffd166,
 };

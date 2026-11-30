@@ -935,7 +935,9 @@ function shieldFilm(anim: Anim, k = 1) {
         float d = max(dot(q, vec2(0.5, 0.8660254)), q.x);
         float edge = smoothstep(0.41, 0.49, d);
         float sweep = pow(clamp(0.5 + 0.5 * sin(vUv.y * 18.0 - uTime * 1.6 + sin(vUv.x * 12.566) * 1.5), 0.0, 1.0), 8.0);
-        float al = uK * (0.006 + fres * 0.1 + edge * (0.01 + fres * 0.05 + sweep * 0.12) + sweep * 0.012);
+        // Looked at face-on (the mission camera looks out through it) it is nearly clear, so the
+        // sky and the black hole stay dark; the hex lines and glow gather where it curves away.
+        float al = uK * (fres * 0.1 + edge * (0.002 + fres * 0.06 + sweep * 0.03) + sweep * 0.003);
         gl_FragColor = vec4(uColor * 1.6, clamp(al, 0.0, 1.0));
       }`,
     transparent: true,

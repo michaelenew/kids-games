@@ -21,7 +21,7 @@ import type { Prop } from '../perseverance';
  * along to where they belong on the ship (found by the names NasaBot gives its
  * parts; if those ever change they simply stay where they were).
  *
- * Model space: +Z forward, +X its left, the feet on y = 0. One block is 0.28.
+ * Model space: +Z forward, +X its left, the feet on y = 0. One block is 0.27 (before the spec scales it).
  */
 
 const C = 0.27;

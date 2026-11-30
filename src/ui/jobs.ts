@@ -2,9 +2,10 @@ import Phaser from 'phaser';
 import { sfx } from '../audio';
 import type { JobKind } from '../skills/bays';
 import {
-  type Add3Job, type CalendarJob, DAYS, type EvenOddJob, type FracDiffJob, type GraphJob, type Job, type RulerJob, type StoryJob, type TimesJob,
+  type Add3Job, type CalendarJob, DAYS, type EvenOddJob, type FracDiffJob, type GraphJob, type Job, type RulerJob, type ShopJob, type StoryJob, type TableJob, type TimesJob,
   add3Job, calendarJob, evenOddJob, fracDiffJob, graphJob, makeJob, rulerJob, simpler, storyJob, timesJob,
 } from '../skills/jobs';
+import { moneyText } from '../skills/money';
 import { formatNumber } from '../skills/placeValue';
 import { numpad } from './numpad';
 import { type Area, columnPaper, groupsPaper, scratchButtons, sheet } from './paper';
@@ -39,10 +40,10 @@ export interface JobOptions {
 }
 
 const INK = '#ffffff';
-const GOOD = '#06d6a0';
+export const GOOD = '#06d6a0';
 
 /** The shared frame: things to clean up, and a keypad on the right. */
-function frame(scene: Phaser.Scene, area: Area) {
+export function frame(scene: Phaser.Scene, area: Area) {
   const items: Phaser.GameObjects.GameObject[] = [];
   const add = <T extends Phaser.GameObjects.GameObject>(g: T): T => {
     items.push(g);
@@ -70,7 +71,7 @@ function frame(scene: Phaser.Scene, area: Area) {
   return { items, add, work, left, top, openPad, destroy, flashWrong, clearPad: () => pad?.clear() };
 }
 
-type Frame = ReturnType<typeof frame>;
+export type Frame = ReturnType<typeof frame>;
 
 // ---- A ruler with eighths ----------------------------------------------------------
 
@@ -653,6 +654,229 @@ function calendarScreen(scene: Phaser.Scene, j: CalendarJob, o: JobOptions) {
   }, 2);
 }
 
+// ---- Shopping lists (money) ---------------------------------------------------------------------
+
+/** What's typed on the keypad, as money: 175 is $1.75. */
+const typedMoney = (t: string) => (t ? moneyText(Number(t)) : '');
+
+/**
+ * The star market: price tags, and (when there is one) the purse. He types an
+ * amount as its digits (1 7 5 is $1.75), or taps the two parts that use up the
+ * purse. Walked through, a two-step problem is asked a step at a time, and
+ * each amount he works out stays on the page.
+ */
+function shopScreen(scene: Phaser.Scene, j: ShopJob, o: JobOptions) {
+  const f = frame(scene, o.area);
+  const cx = f.work.left + f.work.w / 2;
+  const n = j.items.length;
+  const tagW = Math.min(150, (f.work.w - 20) / n - 10);
+  const tags: { g: Phaser.GameObjects.Graphics; x: number }[] = [];
+  const picked = new Set<number>();
+  const drawTag = (i: number) => {
+    const { g, x } = tags[i];
+    g.clear();
+    const on = picked.has(i);
+    g.fillStyle(on ? 0xffe9a8 : 0xf4f1de, 1).fillRoundedRect(x - tagW / 2, f.work.top + 44, tagW, 118, 12);
+    g.lineStyle(on ? 6 : 3, on ? 0xf77f00 : 0x8d99ae, 1).strokeRoundedRect(x - tagW / 2, f.work.top + 44, tagW, 118, 12);
+  };
+  f.add(text(scene, cx, f.work.top + 22, 'STAR MARKET', 18, '#9ad1ff'));
+  j.items.forEach((it, i) => {
+    const x = cx + (i - (n - 1) / 2) * (tagW + 10);
+    tags.push({ g: f.add(scene.add.graphics()), x });
+    drawTag(i);
+    f.add(text(scene, x, f.work.top + 74, it.icon, 34));
+    f.add(text(scene, x, f.work.top + 110, it.name, n >= 4 ? 14 : 17, '#1a1423'));
+    f.add(text(scene, x, f.work.top + 140, moneyText(it.price), 26, '#1a1423', { fontStyle: 'bold' }));
+  });
+  if (j.purse) {
+    const g = f.add(scene.add.graphics());
+    g.fillStyle(0x2a6f4a, 1).fillRoundedRect(cx - 150, f.work.top + 176, 300, 50, 12);
+    g.lineStyle(3, 0x9ff0b8, 1).strokeRoundedRect(cx - 150, f.work.top + 176, 300, 50, 12);
+    f.add(text(scene, cx, f.work.top + 201, `👛 Your purse: ${moneyText(j.purse)}`, 24, '#ffffff'));
+  }
+  // The working, kept on the page: one line per amount worked out.
+  let lineY = f.work.top + 250;
+  const note = (t: string, color = '#ffd166') => {
+    f.add(text(scene, cx, lineY, t, 22, color));
+    lineY += 34;
+  };
+  const [a, b] = j.items;
+  let misses = 0;
+  const finish = (solo: boolean, label: string, line: string) => {
+    sfx.success();
+    o.say(label, line, GOOD);
+    scene.time.delayedCall(1900, () => { f.destroy(); o.onDone(solo, 'shopping'); });
+  };
+  const giveUp = (line: string) => {
+    o.say('IT\'S…', line, '#ffd166');
+    scene.time.delayedCall(2200, () => { f.destroy(); o.onDone(false, 'shopping'); });
+  };
+
+  if (j.ask === 'pick') {
+    const [pa, pb] = j.pair!;
+    o.say('SPEND IT ALL', `You have ${moneyText(j.purse)}. Tap the TWO parts that cost exactly that much together.`);
+    const total = f.add(text(scene, cx, f.work.top + 270, '', 26, '#ffd166'));
+    j.items.forEach((_, i) => {
+      const z = f.add(scene.add.zone(tags[i].x, f.work.top + 103, tagW, 118).setInteractive({ useHandCursor: true }));
+      z.on('pointerup', () => {
+        if (picked.has(i)) picked.delete(i);
+        else if (picked.size < 2) picked.add(i);
+        else return;
+        sfx.tick();
+        j.items.forEach((__, k) => drawTag(k));
+        const chosen = [...picked].sort();
+        if (chosen.length < 2) {
+          total.setText(chosen.length ? `${moneyText(j.items[chosen[0]].price)} + ?` : '');
+          return;
+        }
+        const sum = j.items[chosen[0]].price + j.items[chosen[1]].price;
+        // Always shown: it's the adding that's the work, not the guessing.
+        total.setText(`${moneyText(j.items[chosen[0]].price)} + ${moneyText(j.items[chosen[1]].price)} = ${moneyText(sum)}`);
+        if (chosen[0] === pa && chosen[1] === pb) {
+          finish(misses === 0, 'EXACTLY ✓', `${moneyText(j.items[pa].price)} + ${moneyText(j.items[pb].price)} = ${moneyText(j.purse)}. Nothing left over!`);
+          return;
+        }
+        misses++;
+        sfx.buzz();
+        total.setColor('#ff9f9f');
+        if (misses >= 3) {
+          giveUp(`The ${j.items[pa].name} and the ${j.items[pb].name}: ${moneyText(j.items[pa].price)} + ${moneyText(j.items[pb].price)} = ${moneyText(j.purse)}`);
+          return;
+        }
+        o.say(sum > j.purse ? 'TOO MUCH' : 'NOT ENOUGH', `That's ${moneyText(sum)}, ${sum > j.purse ? 'more' : 'less'} than ${moneyText(j.purse)}. Tap one to put it back and try another.`, '#ffb3b3');
+        scene.time.delayedCall(900, () => total.setColor('#ffd166'));
+      });
+    });
+    return;
+  }
+
+  // The amounts to type, in order. On his own only the last is asked, until a miss.
+  type Stage = { label: string; ask: string; answer: number; done: string; tip: string };
+  const sumTip = `Add the cents first, then the dollars. 100¢ makes another dollar.`;
+  const stages: Stage[] = j.ask === 'total'
+    ? [{ label: 'HOW MUCH FOR BOTH?', ask: `The ${a.name} costs ${moneyText(a.price)} and the ${b.name} costs ${moneyText(b.price)}. How much for both?`, answer: a.price + b.price, done: `${moneyText(a.price)} + ${moneyText(b.price)} = ${moneyText(a.price + b.price)}`, tip: sumTip }]
+    : j.ask === 'left'
+      ? [{ label: 'HOW MUCH IS LEFT?', ask: `You have ${moneyText(j.purse)} and buy the ${a.name} for ${moneyText(a.price)}. How much is left?`, answer: j.purse - a.price, done: `${moneyText(j.purse)} − ${moneyText(a.price)} = ${moneyText(j.purse - a.price)}`, tip: `Count up from ${moneyText(a.price)} to ${moneyText(j.purse)}: first to the next dollar, then the rest.` }]
+      : [
+        { label: 'STEP 1: BOTH PARTS', ask: `First: how much do the ${a.name} and the ${b.name} cost together?`, answer: a.price + b.price, done: `${moneyText(a.price)} + ${moneyText(b.price)} = ${moneyText(a.price + b.price)}`, tip: sumTip },
+        { label: 'STEP 2: WHAT\'S LEFT', ask: `Now: you had ${moneyText(j.purse)} and spent ${moneyText(a.price + b.price)}. How much is left?`, answer: j.purse - a.price - b.price, done: `${moneyText(j.purse)} − ${moneyText(a.price + b.price)} = ${moneyText(j.purse - a.price - b.price)}`, tip: `Count up from ${moneyText(a.price + b.price)} to ${moneyText(j.purse)}.` },
+      ];
+  let stepped = o.help === 'guided' || stages.length === 1;
+  let i = stepped ? 0 : stages.length - 1;
+  const ask = () => {
+    const st = stages[i];
+    if (!stepped) o.say('BUY BOTH', `You have ${moneyText(j.purse)}. You buy the ${a.name} AND the ${b.name}. How much is left? (Type 1 7 5 for $1.75.)`);
+    else o.say(st.label, `${st.ask}${i === 0 ? ' (Type 1 7 5 for $1.75.)' : ''}`);
+  };
+  ask();
+  f.openPad((v) => {
+    const st = stages[i];
+    if (v === st.answer) {
+      note(`${st.done} ✓`, GOOD);
+      if (i < stages.length - 1) {
+        sfx.success();
+        f.clearPad();
+        i++;
+        ask();
+        return;
+      }
+      finish(misses === 0, `${moneyText(st.answer)} ✓`, st.done);
+      return;
+    }
+    misses++;
+    f.flashWrong();
+    if (!stepped) {
+      // Two steps hiding in it: break it down, and say so.
+      stepped = true;
+      i = 0;
+      toast(scene, cx, f.work.top + f.work.h - 60, 'Let\'s do it in 2 steps!', '#ffd166', 28);
+      ask();
+      return;
+    }
+    if (misses >= 3) {
+      giveUp(stages.map((x) => x.done).join('   then   '));
+      return;
+    }
+    o.say(st.label, `${st.ask} ${st.tip}`, '#ffd166');
+  }, 3, typedMoney);
+}
+
+// ---- Times tables ------------------------------------------------------------------------------------
+
+/**
+ * A times-table fact as rows of power cells: `groups` rows of `table`. Walked
+ * through, the rows light up one at a time with the count beside each (3, 6,
+ * 9…); on his own it's just the fact, and a miss brings the rows back.
+ */
+function tablesScreen(scene: Phaser.Scene, j: TableJob, o: JobOptions) {
+  const f = frame(scene, o.area);
+  const cx = f.work.left + f.work.w / 2;
+  const product = j.groups * j.table;
+  const fact = j.missing ? `? × ${j.table} = ${product}` : `${j.groups} × ${j.table} = ?`;
+  f.add(text(scene, cx, f.work.top + 48, fact, 54, '#ffd166').setStroke('#000000', 6));
+  let helped = o.help === 'guided';
+  let misses = 0;
+  let drawn = false;
+  const rows = () => {
+    if (drawn) return;
+    drawn = true;
+    // For the missing number the rows are what he's counting, so they come one at a time up to the total.
+    const rowH = Math.min(34, (f.work.h - 130) / j.groups);
+    const dot = Math.min(13, rowH * 0.4);
+    const gap = Math.min(34, (f.work.w - 150) / j.table);
+    const x0 = cx - ((j.table - 1) * gap) / 2 - 30;
+    for (let r = 0; r < j.groups; r++) {
+      scene.time.delayedCall(r * 220, () => {
+        const y = f.work.top + 104 + r * rowH;
+        for (let c = 0; c < j.table; c++) f.add(scene.add.circle(x0 + c * gap, y, dot, 0x4cf0ff).setStrokeStyle(2, 0xffffff, 0.7));
+        f.add(scene.add.text(x0 + j.table * gap + 4, y, String((r + 1) * j.table), { fontFamily: 'Arial', fontSize: `${Math.max(16, Math.min(24, rowH * 0.7))}px`, fontStyle: 'bold', color: '#ffd166' }).setOrigin(0, 0.5));
+        sfx.tick();
+      });
+    }
+  };
+  if (helped) rows();
+  const by = `Count by ${j.table}s`;
+  o.say(`THE ${j.table} TIMES TABLE`, j.missing
+    ? (helped ? `Rows of ${j.table}. ${by} until you reach ${product}. How many rows is that?` : `How many ${j.table}s make ${product}?`)
+    : (helped ? `${j.groups} rows of ${j.table}. ${by}: the number at the end of each row is the count so far. How many in all?` : `${j.groups} rows of ${j.table}. How many in all?`));
+  f.openPad((v) => {
+    if (v === j.answer) {
+      sfx.success();
+      o.say(`${j.groups} × ${j.table} = ${product} ✓`, `${j.groups} rows of ${j.table} make ${product}.`, GOOD);
+      scene.time.delayedCall(1500, () => { f.destroy(); o.onDone(misses === 0, 'tables'); });
+      return;
+    }
+    misses++;
+    f.flashWrong();
+    if (!helped) {
+      helped = true;
+      rows();
+      o.say('COUNT THE ROWS', j.missing ? `${by}: ${j.table}, ${j.table * 2}… until you reach ${product}. How many rows?` : `${by}, one row at a time. What's the last number?`);
+      return;
+    }
+    if (misses >= 3) {
+      o.say('IT\'S…', `${j.groups} × ${j.table} = ${product}`, '#ffd166');
+      scene.time.delayedCall(1800, () => { f.destroy(); o.onDone(false, 'tables'); });
+    }
+  }, 3);
+}
+
+// ---- Written subtraction, at whatever the ramp says -----------------------------------------------
+
+/** One subtraction on paper: the difficulty ramp (skills/ramp.ts) sets the numbers and whether it's broken down. */
+function subtractScreen(scene: Phaser.Scene, o: JobOptions, rng: () => number, title = 'FUEL LOG') {
+  const ramp = rampOf('column');
+  const rung = rungInfo('column', ramp);
+  const { a, b } = columnPair(rng, 'subtract', rung);
+  if (rung.breakdown) {
+    o.say('SUBTRACT', 'One column at a time.');
+    writtenSubtractPanel(scene, { top: a, bottom: b, guided: true, area: o.area, title, onDone: (ok) => o.onDone(ok, 'written') });
+    return;
+  }
+  o.say('SUBTRACT', 'Work it out on the page.');
+  columnPaper(scene, { kind: 'subtract', a, b, step: ramp.rung === 0 ? 2 : 3, area: o.area, title, onDone: (x) => o.onDone(x.solo && !x.showMe, 'written') });
+}
+
 // ---- One problem, any kind ---------------------------------------------------------
 
 function add3Screen(scene: Phaser.Scene, j: Add3Job, o: JobOptions) {
@@ -673,6 +897,10 @@ export function runJob(scene: Phaser.Scene, kind: JobKind, o: JobOptions, rng: (
     mixedJob(scene, o, rng);
     return;
   }
+  if (kind === 'subtract') {
+    subtractScreen(scene, o, rng);
+    return;
+  }
   const j: Job = makeJob(kind, rng, o.level, metNasa());
   switch (j.kind) {
     case 'add3': return add3Screen(scene, j, o);
@@ -683,6 +911,8 @@ export function runJob(scene: Phaser.Scene, kind: JobKind, o: JobOptions, rng: (
     case 'evenodd': return evenOddScreen(scene, j, o);
     case 'times01': return timesScreen(scene, j, o);
     case 'calendar': return calendarScreen(scene, j, o);
+    case 'shop': return shopScreen(scene, j, o);
+    case 'tables': return tablesScreen(scene, j, o);
   }
 }
 
@@ -695,20 +925,7 @@ function mixedJob(scene: Phaser.Scene, o: JobOptions, rng: () => number) {
   const r = Math.floor(rng() * 11);
   const int = (lo: number, hi: number) => lo + Math.floor(rng() * (hi - lo + 1));
   switch (r) {
-    case 0: {
-      // The difficulty ramp (skills/ramp.ts) sets the numbers and whether it's broken down.
-      const ramp = rampOf('column');
-      const rung = rungInfo('column', ramp);
-      const { a, b } = columnPair(rng, 'subtract', rung);
-      if (rung.breakdown) {
-        o.say('SUBTRACT', 'One column at a time.');
-        writtenSubtractPanel(scene, { top: a, bottom: b, guided: true, area: o.area, title: 'TEST SHEET', onDone: (ok) => o.onDone(ok, 'written') });
-        return;
-      }
-      o.say('SUBTRACT', 'Work it out on the page.');
-      columnPaper(scene, { kind: 'subtract', a, b, step: ramp.rung === 0 ? 2 : 3, area: o.area, title: 'TEST SHEET', onDone: (x) => o.onDone(x.solo && !x.showMe, 'written') });
-      return;
-    }
+    case 0: return subtractScreen(scene, o, rng, 'TEST SHEET');
     case 1: {
       const ramp = rampOf('column');
       const rung = rungInfo('column', ramp);

@@ -13,12 +13,12 @@ function rng(seed: number) {
 }
 
 describe('the solar system missions', () => {
-  it('85 missions in all, every bay mission exists, ten bosses in the solar system', () => {
-    expect(MISSIONS).toHaveLength(85);
+  it('85 missions to the Mothership, every bay mission exists, six bosses in the solar system', () => {
+    expect(MISSIONS.findIndex((m) => m.id === 'kuiper-home')).toBe(84);
     for (const bay of BAYS) for (const id of bay.missions) expect(MISSIONS.some((m) => m.id === id)).toBe(true);
-    const solar = MISSIONS.slice(55);
+    const solar = MISSIONS.slice(55, 85);
     expect(solar.filter((m) => m.steps.some((st) => st.kind === 'boss'))).toHaveLength(6);
-    expect(new Set(MISSIONS.map((m) => m.id)).size).toBe(85);
+    expect(new Set(MISSIONS.map((m) => m.id)).size).toBe(MISSIONS.length);
   });
 
   it('ride missions let any robot ride the deck; ASTRO takes over from TITAN on Titan', () => {

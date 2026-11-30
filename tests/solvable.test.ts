@@ -7,7 +7,7 @@ import { type PracticeKind, practiceCheck } from '../src/skills/checks';
 import { SHIP_PARTS, partJobs, signOf } from '../src/skills/compare';
 import { applyCells, makeChainProblem, makePairProblem, makeQuickFact } from '../src/skills/facts';
 import { cellParts, fractionTask, litLeft } from '../src/skills/fractions';
-import { type StoryJob, add3Job, calendarJob, evenOddJob, fracDiffJob, graphJob, makeJob, rulerJob, storyJob, timesJob } from '../src/skills/jobs';
+import { type StoryJob, TABLES, add3Job, calendarJob, evenOddJob, fracDiffJob, graphJob, makeJob, rulerJob, storyJob, timesJob } from '../src/skills/jobs';
 import { QUARTERS_PER_INCH, RULER_INCHES, makeBarrelProblem, snapLength } from '../src/skills/measure';
 import { COINS, makePriceProblem } from '../src/skills/money';
 import { addWrites, subtractWrites } from '../src/skills/paper';
@@ -637,8 +637,10 @@ describe('solvable: vehicle bays', () => {
       for (const part of bay.parts) {
         expect(part.jobs.length).toBeGreaterThan(0);
         for (const kind of part.jobs) {
-          if (kind === 'mixed') continue;
-          for (let i = 0; i < 20; i++) expect(makeJob(kind, rng, part.level).kind).toBe(kind);
+          // 'mixed' and 'subtract' are made on the screen itself (from the old ideas and the ramp).
+          if (kind === 'mixed' || kind === 'subtract') continue;
+          // The times-table kinds all make a 'tables' job, from their own tables.
+          for (let i = 0; i < 20; i++) expect(makeJob(kind, rng, part.level).kind).toBe(kind in TABLES ? 'tables' : kind);
         }
       }
     }

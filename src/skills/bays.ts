@@ -16,9 +16,15 @@ import type { SaveData } from '../state';
  * - Titan (71–75): ASTRO joins; TITAN's lake hovercraft. Even and odd, and ×0 and ×1.
  * - Pluto (76–80): PHANTOM's stealth shuttle. The calendar.
  * - The Kuiper Belt (81–85): BOLT's rocket fighter. Nothing new: everything, test-sheet style.
+ *
+ * Then out of the solar system, toward the black hole in the middle of the galaxy:
+ * - Proxima Centauri (86–90): STRIKER's star cruiser. The loose ends: shopping lists with
+ *   a fixed purse (money), the 3 and 4 times tables, and subtraction on his own.
  */
 
-export type JobKind = 'add3' | 'ruler8' | 'story' | 'graph' | 'fracdiff' | 'evenodd' | 'times01' | 'calendar' | 'mixed';
+export type JobKind = 'add3' | 'ruler8' | 'story' | 'graph' | 'fracdiff' | 'evenodd' | 'times01' | 'calendar' | 'mixed'
+  // The galaxy (86 on): shopping lists (money), the 3 and 4 times tables, and written subtraction at whatever the ramp says.
+  | 'shop' | 'times34' | 'subtract';
 
 export interface BayPart {
   name: string;
@@ -151,6 +157,24 @@ export const BAYS: BaySet[] = [
       ['A shield generator!'],
       ['Missile pods. Almost done.'],
       ['The mega cannon. The last part of the last ship. Make it count!'],
+    ],
+  },
+  {
+    id: 'proxima', title: 'CRUISER DOCK', vehicle: 'star cruiser', who: 'STRIKER', ride: 'cruiser', color: '#ffd60a', after: 'kuiper-home',
+    missions: ['star-voyager', 'star-dark', 'prox-flare', 'prox-b', 'prox-gate'],
+    parts: [
+      { name: 'Warp engines', jobs: ['times34', 'times34', 'shop'], level: 1 },
+      { name: 'Star wings', jobs: ['times34', 'shop', 'subtract'], level: 2 },
+      { name: 'Star map dish', jobs: ['shop', 'times34', 'subtract'], level: 3 },
+      { name: 'Laser turrets', jobs: ['times34', 'shop', 'subtract'], level: 4 },
+      { name: 'Nova cannon', jobs: ['shop', 'times34', 'subtract'], level: 5 },
+    ],
+    intros: [
+      ['The aliens flew right out of the solar system! To chase them between the STARS we need something faster. STRIKER gets a STAR CRUISER!', 'Its warp engines have rows and rows of power cells. Rows of 3, rows of 4... let\'s learn the 3 and 4 times tables!', 'And the parts come from the star market. You have a purse of coins: work out what things cost.'],
+      ['Star wings! More rows of cells, a shopping trip, and some fuel to work out on paper.'],
+      ['The star map dish, to find our way. At the market: how much is left in your purse?'],
+      ['Laser turrets! Now find which two parts use up your purse exactly.'],
+      ['The NOVA CANNON. Last part! Show me everything.'],
     ],
   },
 ];

@@ -314,6 +314,63 @@ const SOLAR: Mission[] = [
     say: 'There it is. Their mothership, the one that started it all. This is the final battle!', banners: ['MOTHERSHIP GUARDS!', 'FINAL WAVE!'] }),
 ];
 
+// ---- Out of the solar system (86 on): the long road to the black hole in the middle of the galaxy ----------
+
+const GALAXY: Mission[] = [
+  // Proxima Centauri: STRIKER's star cruiser. Past Voyager 1 to the nearest star.
+  rideMission({ id: 'star-voyager', title: 'Invasion 86: Voyager\'s Sky', blurb: 'Out of the solar system, past Voyager 1!', seed: 901, env: 'proxima', ride: 'cruiser', y: 30, mix: 'air', tier: 1, dmg: 1.6,
+    say: 'We\'re leaving the solar system! And look: VOYAGER 1. NASA launched it in 1977, and it has been flying ever since. Nothing people have built has ever gone farther.',
+    more: [
+      { who: 'sprocket', text: 'It carries a GOLDEN RECORD with sounds and pictures from Earth, in case anyone out here finds it. The aliens want to grab it!' },
+      { who: 'volt', text: 'Not on our watch. Keep them off Voyager!' },
+    ], banners: ['GUARD VOYAGER!', 'RECORD RAIDERS!'] }),
+  rideMission({ id: 'star-dark', title: 'Invasion 87: Between the Stars', blurb: 'The long dark between the stars.', seed: 907, env: 'proxima', ride: 'cruiser', y: 30, mix: 'air', tier: 2, dmg: 0.9,
+    say: 'The space between stars is HUGE. Light takes over four years to get from our Sun to the next star, and light is the fastest thing there is.',
+    more: [{ who: 'sprocket', text: 'Good thing STRIKER\'s cruiser has a warp engine. Comets ahead... and something hiding behind them!' }], banners: ['COMET AMBUSH!', 'OUT OF THE DARK!'] }),
+  rideMission({ id: 'prox-flare', title: 'Invasion 88: The Red Star', blurb: 'Proxima Centauri is flaring! Backup coming.', seed: 911, env: 'proxima', ride: 'cruiser', y: 30, mix: 'air', tier: 3, dmg: 1.0, reinforce: true,
+    say: 'PROXIMA CENTAURI: the nearest star to our Sun. It\'s a red dwarf: small, cool and red. But it throws out giant flares!',
+    more: [{ who: 'sprocket', text: 'The aliens are using the flares for cover. Shields up!' }], banners: ['FLARE RIDERS!', 'STAR STORM!'] }),
+  rideMission({ id: 'prox-b', title: 'Invasion 89: Proxima b', blurb: 'A real planet around another star!', seed: 919, env: 'proxima', ride: 'cruiser', y: 30, mix: 'air', tier: 4, dmg: 0.55,
+    say: 'That planet is PROXIMA B. It\'s real: astronomers found it in 2016. It\'s about as big as Earth, and its year is only 11 days long!',
+    more: [{ who: 'volt', text: 'And the aliens built a fuel base in orbit around it. Take it apart!' }], banners: ['ORBIT GUARDS!', 'FUEL BASE!'] }),
+  rideMission({ id: 'prox-gate', title: 'Invasion 90: The Flare Station', blurb: 'Their station at the red star. Boss!', seed: 929, env: 'proxima', ride: 'cruiser', y: 30, mix: 'air', tier: 5, dmg: 1.5, boss: 'FLARE STATION!',
+    say: 'Their station drinks power straight from the star\'s flares. Knock it out before they jump away!', banners: ['STATION GUARDS!', 'FLARE SHIELD!'] }),
+];
+
+interface NetMissionSpec {
+  id: string;
+  title: string;
+  blurb: string;
+  seed: number;
+  say: string;
+  more: { who: 'volt' | 'sprocket'; text: string }[];
+  banners: string[];
+  boss?: string;
+}
+
+/** A mission inside the internet: any robot, on foot along the data highway, with a fast stretch in vehicle mode. */
+function netMission(o: NetMissionSpec): Mission {
+  const t = 1;
+  const steps: Step[] = [
+    { kind: 'say', lines: [{ who: 'volt', text: o.say }, ...o.more] },
+    { kind: 'move', to: 2, speed: 7, vehicle: 'foot', spawns: waveOf(3, t, 'ground').map((sp) => ({ ...sp, at: sp.at + 1 })) },
+    { kind: 'wave', banner: o.banners[0], spawns: waveOf(6, t, 'ground') },
+    { kind: 'transform', to: 'car' },
+    { kind: 'move', to: 6, speed: 24, vehicle: 'car', spawns: [rd(1.5, 'behindL'), rd(3, 'behindR'), sk(4.5, 'above'), rd(6, 'behindL'), sk(7, 'left')] },
+    { kind: 'transform', to: 'robot' },
+    { kind: 'wave', banner: o.banners[1], spawns: waveOf(7, 2, 'ground') },
+  ];
+  if (o.boss) steps.push({ kind: 'move', to: 8, speed: 6, vehicle: 'foot' }, { kind: 'boss', banner: o.boss });
+  else steps.push({ kind: 'move', to: 8, speed: 7, vehicle: 'foot', spawns: waveOf(2, t, 'ground') }, { kind: 'wave', banner: o.banners[2] ?? 'LAST WAVE!', spawns: waveOf(7, 2, 'ground') }, { kind: 'move', to: 9, speed: 6, vehicle: 'foot' });
+  return {
+    id: o.id, title: o.title, blurb: o.blurb, seed: o.seed, env: 'cyber', pick: true, noControl: true,
+    dmg: 1, hp: 1.4, fire: 0.85, extra: 0.8,
+    path: pathAt(0), plazas: [[0, 0.12], [0.45, 0.6], [0.85, 1]],
+    ...(o.boss ? { boss: [0, -8, -655] as [number, number, number], bossHp: 2 } : {}),
+    steps,
+  };
+}
+
 export const MISSIONS: Mission[] = [
   {
     id: 'inv-drop',
@@ -1689,6 +1746,7 @@ export const MISSIONS: Mission[] = [
     ],
   },
   ...SOLAR,
+  ...GALAXY,
 ];
 
 /**
@@ -1719,6 +1777,26 @@ export const SPECIALS: Mission[] = [
       { who: 'sprocket', text: 'Perseverance isn\'t the only one up here. Its big sister CURIOSITY has been exploring Mars since 2012, in a crater called Gale. They\'re almost twins!' },
       { who: 'volt', text: 'Guard the tubes and stay with the rover. Let\'s roll!' },
     ], banners: ['TUBE RAIDERS!', 'GUARD THE SAMPLES!', 'LAST WAVE!'] }),
+  // Inside the internet (he asked to fight "in the internet"). Before each one he programs a scout
+  // drone in the Code Room (scenes/CodeRoom.ts); seeds 941, 947 and 953 tell the cyber world which place it is.
+  netMission({ id: 'net-firewall', title: 'Inside the Internet: The Firewall', blurb: 'Alien bugs are inside the internet!', seed: 941,
+    say: 'We\'re INSIDE THE INTERNET! It\'s millions of computers all over the world, joined up by cables. Some of the cables even run along the bottom of the ocean!',
+    more: [
+      { who: 'sprocket', text: 'Your scout drone opened the FIREWALL. A firewall is a guard that keeps bad stuff out of a computer. The alien bugs sneaked past it!' },
+      { who: 'volt', text: 'Squash every bug before they break something!' },
+    ], banners: ['BUGS!', 'VIRUS SWARM!', 'LAST BUGS!'] }),
+  netMission({ id: 'net-packets', title: 'Inside the Internet: Packet Highway', blurb: 'Guard the messages on the data highway!', seed: 947,
+    say: 'This is the data highway. When you send a picture, the internet chops it into little pieces called PACKETS. Each packet finds its own way, and they\'re put back together at the other end!',
+    more: [
+      { who: 'sprocket', text: 'Those boxes with arrows are ROUTERS. A router is like a post office: it reads the address on each packet and points it the right way.' },
+      { who: 'volt', text: 'The bugs are eating packets. Protect the mail!' },
+    ], banners: ['PACKET THIEVES!', 'ROUTER RAID!', 'LAST BUGS!'] }),
+  netMission({ id: 'net-core', title: 'Inside the Internet: The Mega Virus', blurb: 'The Mega Virus is in the server core. Boss!', seed: 953,
+    say: 'These towers are SERVERS: computers that keep web pages and videos ready for anyone who asks. The very first internet message was sent in 1969. It was meant to say LOGIN, but the computer crashed after two letters: LO!',
+    more: [
+      { who: 'sprocket', text: 'And there\'s where the bugs come from: a MEGA VIRUS in the server core!' },
+      { who: 'volt', text: 'Delete it!' },
+    ], banners: ['SERVER GUARDS!', 'CORE DEFENSE!'], boss: 'MEGA VIRUS!' }),
 ];
 
 /** What the win screen says after each special. */
@@ -1726,6 +1804,9 @@ export const SPECIAL_THANKS: Record<string, string> = {
   'nasa-escort': 'PERSEVERANCE IS SAFE!',
   'nasa-scout': 'INGENUITY IS SAFE!',
   'nasa-tubes': 'SAMPLES SAVED!',
+  'net-firewall': 'FIREWALL FIXED!',
+  'net-packets': 'PACKETS DELIVERED!',
+  'net-core': 'VIRUS DELETED!',
 };
 
 export function isSpecial(id: string): boolean {

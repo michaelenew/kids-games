@@ -2,7 +2,7 @@ import type * as THREE from 'three';
 import type { RobotLook } from '../art';
 import { Jet } from './jet';
 import { Astro } from './astro';
-import { NasaBot } from './nasa';
+import { NasaBot, isPropBot } from './nasa';
 import { Phantom } from './phantom';
 import { Sub } from './sub';
 import { Tank } from './tank';
@@ -57,6 +57,6 @@ export function makeMech(look: RobotLook): Mech {
   if (look.kind === 'sub') return new Sub(look);
   if (look.kind === 'stealth') return new Phantom(look);
   if (look.kind === 'astro') return new Astro(look);
-  if (look.kind === 'rover' || look.kind === 'heli') return new NasaBot(look);
+  if (isPropBot(look.kind)) return new NasaBot(look);
   return new Robot(look);
 }

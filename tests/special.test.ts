@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { storyJob } from '../src/skills/jobs';
-import { SPECIAL_IDS, specialDue } from '../src/skills/special';
+import { NET_IDS, SPECIAL_IDS, specialDue } from '../src/skills/special';
 import { BOTS, botUnlocked, botsUnlocked, freshSave } from '../src/state';
 import { regionName } from '../src/armor';
 import { MISSIONS, SPECIALS, alertBots, isHandOver, isIntroMission, isSpecial, missionById } from '../src/three/missions';
@@ -31,7 +31,7 @@ describe('special missions (calls from Mars)', () => {
   });
 
   it('are real missions outside the numbered story, and any robot can go', () => {
-    expect(SPECIALS.map((m) => m.id)).toEqual([...SPECIAL_IDS]);
+    expect(SPECIALS.map((m) => m.id)).toEqual([...SPECIAL_IDS, ...NET_IDS]);
     for (const m of SPECIALS) {
       expect(MISSIONS.some((x) => x.id === m.id)).toBe(false);
       expect(missionById(m.id)).toBe(m);

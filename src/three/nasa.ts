@@ -4,6 +4,8 @@ import { GadgetKit } from './gadgets';
 import { METAL, clamp01, coneGeo, cylGeo, glow, glowSprite, group, mesh, paint, rboxGeo, sphereGeo, torusGeo } from './kit';
 import type { Mech } from './mech';
 import { type Prop, ingenuity, perseverance } from './perseverance';
+import { PIXEL_SPEC } from './props/pixel';
+import { VOYAGER_SPEC } from './props/voyager';
 import { type Region, REGIONS } from './robot';
 
 /**
@@ -23,29 +25,66 @@ import { type Region, REGIONS } from './robot';
  * Model space is the prop's: +Z forward, +X its left, the ground at y = 0.
  */
 
-type Kind = 'rover' | 'heli';
-
 interface FlyIn { obj: THREE.Object3D; t: number; delay: number; from: THREE.Vector3; style: 'fly' | 'drop'; onLand?: () => void; landed?: boolean }
 
 const SCORCH = new THREE.Color(0x2a221c);
 const BARE = 0x8d949e;
 
+/**
+ * A robot made from a model (a "prop") with Sprocket's add-ons on top. Where
+ * each add-on goes is in the prop's own units. New robots of this kind (the
+ * probes and telescopes he meets out in the galaxy, PIXEL from the internet)
+ * each bring a model and one of these (see three/props/).
+ */
+export interface PropSpec {
+  /** The model. `morph` (if it has one) is its transform: 0 its usual shape, 1 its vehicle shape. */
+  make(): Prop & { morph?(k: number): void };
+  scale: number;
+  /** How high the model sits above the ground. */
+  lift: number;
+  /** How tall (or long) it is on screen, in model units after scaling. */
+  size: number;
+  aimY: number;
+  /** Each armor panel: [x, y, z, turn (radians about Y), width, height]. */
+  plates: Record<Region, readonly number[]>;
+  muzzle: readonly number[];
+  /** The size of the laser (and of the boosters, which are sized from it). */
+  gun: number;
+  boost: readonly number[];
+  /** The Energy Armor gadget's bubble: [x, y, z, then its radius across, up and front to back]. */
+  field: readonly number[];
+  droneY: number;
+  shoulder: readonly number[];
+  back: readonly number[];
+  gadget: number;
+  /** It flies: it turns its whole self to aim, leans into moves and bobs. */
+  hover?: boolean;
+  /** The part of the model the add-ons ride on (default the model itself). */
+  rig?(prop: Prop): THREE.Object3D;
+  /** The laser's colour (default red). */
+  laser?: number;
+}
+
 /** Where each kind's add-ons go, in the prop's own units. */
-const SPEC = {
+export const PROP_BOTS: Record<string, PropSpec> = {
   rover: {
+    make: () => perseverance(),
     scale: 0.42, lift: 0, size: 2.9, aimY: 1.6,
-    // [x, y, z, turn (radians about Y), width, height]
     plates: {
       chest: [0, 1.52, 1.66, 0, 1.9, 0.6],
       armL: [1.44, 1.52, 0.75, Math.PI / 2, 1.5, 0.6],
       armR: [-1.44, 1.52, 0.75, -Math.PI / 2, 1.5, 0.6],
       legL: [1.44, 1.52, -0.9, Math.PI / 2, 1.5, 0.6],
       legR: [-1.44, 1.52, -0.9, -Math.PI / 2, 1.5, 0.6],
-    } as Record<Region, number[]>,
+    },
     muzzle: [-1.0, 3.84, 1.62], gun: 1,
     boost: [0, 1.5, -1.78], field: [0, 1.9, 0, 3.4, 2.6, 3.6], droneY: 5.2, shoulder: [0.9, 2.2, 0.2], back: [0, 1.7, -1.5], gadget: 1.6,
   },
   heli: {
+    make: () => ingenuity({ flying: true, height: 0 }),
+    // The helicopter's body bobs inside its prop; ride along with it.
+    rig: (prop) => prop.children[0],
+    hover: true,
     scale: 0.95, lift: 0.75, size: 2.3, aimY: 1.0,
     plates: {
       chest: [0, 0.5, 0.2, 0, 0.34, 0.3],
@@ -53,11 +92,20 @@ const SPEC = {
       armR: [-0.2, 0.5, 0.05, -Math.PI / 2, 0.26, 0.3],
       legL: [0.33, 0.2, 0, Math.PI / 2, 0.24, 0.16],
       legR: [-0.33, 0.2, 0, -Math.PI / 2, 0.24, 0.16],
-    } as Record<Region, number[]>,
+    },
     muzzle: [0, 0.27, 0.24], gun: 0.32,
     boost: [0, 0.5, -0.22], field: [0, 0.6, 0, 1.7, 1.0, 1.7], droneY: 1.7, shoulder: [0.3, 0.75, 0], back: [0, 0.55, -0.2], gadget: 0.5,
   },
-} as const;
+};
+
+// The model-based robots from the galaxy and the internet (see three/props/).
+PROP_BOTS.voyager = VOYAGER_SPEC;
+PROP_BOTS.pixel = PIXEL_SPEC;
+
+/** Whether a robot is one of these (a model with add-ons). */
+export function isPropBot(kind: string | undefined): boolean {
+  return !!kind && kind in PROP_BOTS;
+}
 
 export class NasaBot implements Mech {
   readonly holder = new THREE.Group();
@@ -71,10 +119,10 @@ export class NasaBot implements Mech {
   thrust = 0;
   holdAim = false;
 
-  private readonly kind: Kind;
+  private readonly S: PropSpec;
   private readonly root = new THREE.Group();
   private readonly body = new THREE.Group();
-  private readonly prop: Prop;
+  private readonly prop: Prop & { morph?(k: number): void };
   /** Add-ons hang here: on the rover itself, or on the helicopter's bobbing body. */
   private readonly rig: THREE.Object3D;
   private readonly parts = new Map<string, THREE.Group[]>();
@@ -102,22 +150,21 @@ export class NasaBot implements Mech {
   private dashDir = 1;
 
   constructor(look: RobotLook) {
-    this.kind = look.kind === 'heli' ? 'heli' : 'rover';
+    this.S = PROP_BOTS[look.kind ?? 'rover'] ?? PROP_BOTS.rover;
     this.look = { ...look, plates: look.plates ? { ...look.plates } : undefined };
-    const S = SPEC[this.kind];
+    const S = this.S;
     this.size = S.size;
     this.holder.add(this.root);
     this.root.add(this.body);
-    this.prop = this.kind === 'heli' ? ingenuity({ flying: true, height: 0 }) : perseverance();
+    this.prop = S.make();
     this.prop.scale.setScalar(S.scale);
     this.prop.position.y = S.lift;
     this.body.add(this.prop);
-    // The helicopter's body bobs inside its prop; ride along with it.
-    this.rig = this.kind === 'heli' ? this.prop.children[0] : this.prop;
+    this.rig = S.rig ? S.rig(this.prop) : this.prop;
 
     for (const r of REGIONS) this.buildPlate(r);
     this.muzzle = group(this.rig, S.muzzle[0], S.muzzle[1], S.muzzle[2]);
-    this.flash = glowSprite(0xff5a4a, S.gun * 1.6, 3);
+    this.flash = glowSprite(S.laser ?? 0xff5a4a, S.gun * 1.6, 3);
     this.flash.visible = false;
     this.muzzle.add(this.flash);
     this.buildLaser();
@@ -144,7 +191,7 @@ export class NasaBot implements Mech {
 
   /** One armor panel: the plate (Mark I), a steel frame (Mark II), gold bars and a stud (Mark III). */
   private buildPlate(r: Region) {
-    const [x, y, z, turn, w, h] = SPEC[this.kind].plates[r];
+    const [x, y, z, turn, w, h] = this.S.plates[r];
     const a = group(this.rig, x, y, z);
     a.rotation.y = turn;
     this.anchors[r] = a;
@@ -166,8 +213,8 @@ export class NasaBot implements Mech {
 
   /** The laser on the muzzle: a bigger emitter each mark (it always fires, even bare). */
   private buildLaser() {
-    const g = SPEC[this.kind].gun;
-    const red = glow(0xff5a4a, 2.6);
+    const g = this.S.gun;
+    const red = glow(this.S.laser ?? 0xff5a4a, 2.6);
     for (const mark of [0, 1, 2, 3]) {
       const p = this.part(`blaster${mark}`, this.muzzle);
       const len = g * (0.25 + mark * 0.16);
@@ -180,7 +227,7 @@ export class NasaBot implements Mech {
 
   /** Boosters at the back, one more each mark, with flames when it dashes. */
   private buildBoosters() {
-    const S = SPEC[this.kind];
+    const S = this.S;
     const g = S.gun;
     const blue = glow(0x4cc9f0, 2.4);
     for (const mark of [1, 2, 3]) {
@@ -199,8 +246,8 @@ export class NasaBot implements Mech {
   // ---- Look --------------------------------------------------------------------------
 
   plateSize(r: Region): [number, number] {
-    const [, , , , w, h] = SPEC[this.kind].plates[r];
-    const k = SPEC[this.kind].scale;
+    const [, , , , w, h] = this.S.plates[r];
+    const k = this.S.scale;
     return [w * k, h * k];
   }
 
@@ -250,7 +297,7 @@ export class NasaBot implements Mech {
     this.applyLook();
     const added = this.visibleParts().filter((p) => !before.has(p));
     if (animate) {
-      const k = SPEC[this.kind].gun;
+      const k = this.S.gun;
       added.forEach((obj, i) => {
         this.flyIns.push({ obj, t: 0, delay: i * 0.12, from: new THREE.Vector3((Math.random() - 0.5) * 2 * k, (1.5 + Math.random()) * k, (1 + Math.random()) * k), style: 'fly' });
         obj.scale.setScalar(0.001);
@@ -269,7 +316,7 @@ export class NasaBot implements Mech {
     let first = true;
     added.forEach((obj) => {
       this.flyIns.push({
-        obj, t: 0, delay: 0, from: new THREE.Vector3(0, 3 * SPEC[this.kind].gun, 0), style: 'drop',
+        obj, t: 0, delay: 0, from: new THREE.Vector3(0, 3 * this.S.gun, 0), style: 'drop',
         onLand: () => {
           if (!first) return;
           first = false;
@@ -296,7 +343,7 @@ export class NasaBot implements Mech {
     this.aimHold = 0.45;
     this.recoil = 1;
     this.flash.visible = true;
-    this.flash.scale.setScalar(SPEC[this.kind].gun * (1.2 + this.look.blaster * 0.5));
+    this.flash.scale.setScalar(this.S.gun * (1.2 + this.look.blaster * 0.5));
     this.flashLife = 0.07;
   }
 
@@ -321,7 +368,7 @@ export class NasaBot implements Mech {
     return this.dashT >= 0;
   }
 
-  /** Nothing to turn into: a rover drives and a helicopter flies either way. */
+  /** The real machines have nothing to turn into; a model with a `morph` changes shape. */
   setVehicle(on: boolean) {
     this.vehicleTarget = on ? 1 : 0;
   }
@@ -352,7 +399,7 @@ export class NasaBot implements Mech {
   aimAt(target: THREE.Vector3) {
     this.holder.updateMatrixWorld(true);
     const local = this.root.worldToLocal(target.clone());
-    const dy = local.y - SPEC[this.kind].aimY;
+    const dy = local.y - this.S.aimY;
     this.aimWant.set(Math.atan2(local.x, Math.max(0.1, local.z)), Math.atan2(dy, Math.hypot(local.x, local.z)));
   }
 
@@ -361,7 +408,7 @@ export class NasaBot implements Mech {
   update(dt: number) {
     this.t += dt;
     const t = this.t;
-    const heli = this.kind === 'heli';
+    const heli = !!this.S.hover;
     this.root.rotation.y = this.spin ?? 0;
     const vs = dt / 0.6;
     this.vehicleT = this.vehicleTarget > this.vehicleT ? Math.min(1, this.vehicleT + vs) : Math.max(0, this.vehicleT - vs);
@@ -390,6 +437,7 @@ export class NasaBot implements Mech {
     // The laser itself points right at the target.
     this.muzzle.rotation.set(-this.aimPitch * (heli ? 0.5 : 1), this.aimYaw * (heli ? 0.1 : 0.65), 0);
 
+    this.prop.morph?.(this.vehicleT);
     this.prop.update(dt, t);
     this.gadgets.update(dt);
 
@@ -410,7 +458,7 @@ export class NasaBot implements Mech {
       if (crackle) s.position.set((Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.2, 0.05);
     }
     // A hit (or a new part) makes the whole machine jolt a little, plates or not.
-    this.prop.scale.setScalar(SPEC[this.kind].scale * (1 + this.hitFlash * 0.04));
+    this.prop.scale.setScalar(this.S.scale * (1 + this.hitFlash * 0.04));
 
     for (const f of this.flyIns) {
       f.t += dt;

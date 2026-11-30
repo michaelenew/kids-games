@@ -14,6 +14,7 @@ import { CLOCK_RUNGS, COLUMN_RUNGS, RAMP_NAMES, STORY_RUNGS } from '../skills/ra
 import { SHIP_PARTS, nextShipPart, partsNeeded, shipParts } from '../skills/compare';
 import { bayFor, bayParts, bayPartsNeeded, readyBay } from '../skills/bays';
 import { MISSIONS, isPick, missionById, startBot } from '../three/missions';
+import { seriesOf } from '../skills/special';
 
 import { launchMission, needsFirstArmor, needsRepairs, readyThenGo, startAlert, startSpecial } from './launch';
 import { updatePreviewBanner } from '../ui/previewBanner';
@@ -58,6 +59,9 @@ const SKILL_LABELS: Record<string, string> = {
   evenodd: 'Hover bay: even and odd',
   times01: 'Hover bay: times 0 and times 1',
   calendar: 'Shuttle bay: the calendar (days, weeks, dates)',
+  shopping: 'Cruiser dock: shopping lists (money: totals, what\'s left, spend it all)',
+  tables: 'Cruiser dock: times tables (3s and 4s)',
+  coding: 'Code Room: programming the scout drone (commands, turns, repeat)',
 };
 
 
@@ -130,7 +134,7 @@ export class GarageScene extends Phaser.Scene {
     }
 
     // (PERSEVERANCE and INGENUITY have nothing to turn into: a rover drives and a helicopter flies.)
-    if ((carUnlocked() && bot === 'bolt') || (bot !== 'bolt' && bot !== 'rover' && bot !== 'heli')) {
+    if ((carUnlocked() && bot === 'bolt') || (bot !== 'bolt' && spec.vehicle && bot !== 'rover' && bot !== 'heli')) {
       // BOLT starts as a robot (transforms into a car); STRIKER starts as a jet; TITAN becomes a bulldozer, RHINO a tank.
       const label = () => (robot.isVehicle ? 'ROBOT MODE ⇄' : bot === 'bolt' ? 'TRANSFORM ⇄' : `${spec.vehicle} MODE ⇄`);
       const tf = button(this, 300, 660, 260, 70, label(), () => {
@@ -211,8 +215,10 @@ export class GarageScene extends Phaser.Scene {
     const slotX = (i: number) => 600 + aw / 2 + i * (aw + 8);
     if (special) {
       const sm = missionById(special.id);
-      const sb = button(this, slotX(0), 566, aw, 46, slots === 1 ? `📡 CALL FROM MARS: ${sm.title}!` : '📡 MARS', () => startSpecial(this, special.id), {
-        fill: 0xb5541f, edge: 0xffd6a5, size: slots === 1 ? 19 : 17,
+      const net = seriesOf(special.id) === 'net';
+      const wide = net ? `🌐 ${sm.title}!` : `📡 CALL FROM MARS: ${sm.title}!`;
+      const sb = button(this, slotX(0), 566, aw, 46, slots === 1 ? wide : net ? '🌐 INTERNET' : '📡 MARS', () => startSpecial(this, special.id), {
+        fill: net ? 0x0f5f8a : 0xb5541f, edge: net ? 0x7ff7ff : 0xffd6a5, size: slots === 1 ? 19 : 17,
       });
       this.tweens.add({ targets: sb, scale: 1.03, duration: 520, yoyo: true, repeat: -1 });
     }
@@ -307,24 +313,32 @@ export class GarageScene extends Phaser.Scene {
         { who: 'sprocket', text: 'Thicker armor, a bigger blaster, jump boots... The next missions get tougher, so we will need them!' },
         { who: 'sprocket', text: 'Oh! And I fixed your transformation gears. You can turn into a car now! Try the TRANSFORM button.' },
       ], () => markSeen('garage-intro'));
+    } else if (s.levelsDone.includes('kuiper-home') && !s.levelsDone.includes('star-voyager') && !hasSeen('galaxy-intro') && !special?.fresh && !fresh) {
+      // He beat the Mothership before the galaxy missions existed: say where the story goes next.
+      dialog(this, [
+        { who: 'volt', text: `${s.name}! Remember the star gate? The aliens who got away flew through it, out to the STARS.` },
+        { who: 'volt', text: 'Our telescopes tracked them. They are heading for the middle of the galaxy, where there is a giant BLACK HOLE. We have to follow them.' },
+        { who: 'sprocket', text: 'The stars are VERY far apart, so STRIKER gets a star cruiser. Tap BUILD THE WARP ENGINES and let\'s get started!' },
+      ], () => markSeen('galaxy-intro'));
     }
   }
 
   /** A call from Mars, big: who needs help, and GO or LATER (it waits in the tray). */
   private specialPopup(id: string) {
     const m = missionById(id);
+    const net = seriesOf(id) === 'net';
     const items: Phaser.GameObjects.GameObject[] = [];
     const close = () => items.forEach((o) => o.destroy());
     items.push(this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.55).setInteractive().setDepth(50));
-    items.push(panel(this, W / 2, H / 2, 700, 390, 0x2a1408, 0xffb06b).setDepth(51));
-    const head = text(this, W / 2, H / 2 - 132, '📡 CALL FROM MARS! 📡', 50, '#ffb06b').setStroke('#000000', 8).setDepth(52);
+    items.push(panel(this, W / 2, H / 2, 700, 390, net ? 0x061a2a : 0x2a1408, net ? 0x7ff7ff : 0xffb06b).setDepth(51));
+    const head = text(this, W / 2, H / 2 - 132, net ? '🌐 BUGS IN THE INTERNET! 🌐' : '📡 CALL FROM MARS! 📡', net ? 44 : 50, net ? '#7ff7ff' : '#ffb06b').setStroke('#000000', 8).setDepth(52);
     this.tweens.add({ targets: head, scale: 1.06, duration: 480, yoyo: true, repeat: -1 });
     items.push(head);
     items.push(text(this, W / 2, H / 2 - 56, m.title, 36, '#ffffff', { wordWrap: { width: 640 } }).setDepth(52));
     items.push(text(this, W / 2, H / 2 - 4, m.blurb, 26, '#ffd6a5', { wordWrap: { width: 640 } }).setDepth(52));
-    items.push(text(this, W / 2, H / 2 + 50, 'A special mission with NASA\'s real Mars rover. Send any robot!', 21, '#c9d6ff', { wordWrap: { width: 640 } }).setDepth(52));
+    items.push(text(this, W / 2, H / 2 + 50, net ? 'A special mission INSIDE the internet. First, program your scout drone!' : 'A special mission with NASA\'s real Mars rover. Send any robot!', 21, '#c9d6ff', { wordWrap: { width: 640 } }).setDepth(52));
     items.push(button(this, W / 2 - 130, H / 2 + 130, 220, 76, 'GO! 🚀', () => startSpecial(this, id), {
-      fill: 0xb5541f, edge: 0xffd6a5, size: 32,
+      fill: net ? 0x0f5f8a : 0xb5541f, edge: net ? 0x7ff7ff : 0xffd6a5, size: 32,
     }).setDepth(52));
     items.push(button(this, W / 2 + 130, H / 2 + 130, 220, 76, 'Later', close, { fill: 0x3d4458, size: 28 }).setDepth(52));
   }
@@ -511,6 +525,7 @@ const AREAS: { env: string; label: string; color: string; fill: number; edge: nu
   { env: 'titan', label: 'TITAN & SATURN', color: '#ffd29a', fill: 0x7a5a2a, edge: 0xffd29a },
   { env: 'pluto', label: 'PLUTO', color: '#c9d8ff', fill: 0x3a4a7a, edge: 0xc9d8ff },
   { env: 'kuiper', label: 'KUIPER BELT', color: '#9ad1ff', fill: 0x24305a, edge: 0x9ad1ff },
+  { env: 'proxima', label: 'PROXIMA CENTAURI', color: '#ffb199', fill: 0x6a2420, edge: 0xffb199 },
 ];
 
 const envOf = (m: (typeof MISSIONS)[number]) => m.area ?? (m.env === 'rings' ? 'titan' : m.env) ?? 'city';

@@ -315,7 +315,7 @@ The packet is done, so the galaxy run is the 3rd-grade year itself. Same shape a
 
 Each bay also brings back the sets before it (a job or two per part), so nothing is met once and dropped.
 
-Not yet in: mass and volume in kilograms and liters beyond choosing the unit, area of shapes made of two rectangles, multiplying and dividing in word problems with the bigger tables, and telling time to the minute on a clock face in the elapsed-time problems. The story ends at mission 120 with a door left open (Andromeda).
+Not yet in: reading a scale in kilograms or a jug in liters (those units only come up in choosing a unit and in word problems), area of shapes made of two rectangles, multiplying and dividing in word problems with the bigger tables, and telling time to the minute on a clock face in the elapsed-time problems. The story ends at mission 120 with a door left open (Andromeda).
 
 ### Requests for later (his ideas)
 
